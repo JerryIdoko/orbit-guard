@@ -1,0 +1,16 @@
+# Rust / Soroban build outputs
+target/
+.soroban/
+.stellar/
+
+# Node / TypeScript / Next.js
+node_modules/
+.next/
+dist/
+out/
+*.tsbuildinfo
+
+# Local secrets & generated Testnet credentials
+.env
+.env.*
+!.env.example
