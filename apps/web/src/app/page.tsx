@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import BentoSpotlight from "@/components/BentoSpotlight";
 import {
   Activity,
   AlertTriangle,
@@ -119,6 +121,10 @@ function shortAddr(addr: string, chars = 6): string {
   if (!addr || addr.length <= chars * 2 + 3) return addr;
   return `${addr.slice(0, chars)}...${addr.slice(-chars)}`;
 }
+
+const BeforeAfterHero = dynamic(() => import("@/components/BeforeAfterHero"), {
+  ssr: false,
+});
 
 export default function OrbitGuardDashboard() {
   const [snapshot, setSnapshot] = useState<OrbitSnapshot | null>(null);
@@ -479,9 +485,19 @@ export default function OrbitGuardDashboard() {
           </div>
         )}
 
+        {/* Centerpiece Signature Effect: Draggable Before/After Threat Comparison Hero */}
+        <BeforeAfterHero
+          treasuryDisplay={
+            snapshot ? `${formatXlm(snapshot.treasuryBalanceStroops)} XLM` : "246.90 XLM"
+          }
+          maxPerTxDisplay={
+            snapshot?.agentPolicy ? `${formatXlm(snapshot.agentPolicy.maxPerTx)} XLM` : "5.00 XLM"
+          }
+        />
+
         {/* Top 4 KPI Telemetry Cards: outer 24px (rounded-kpi) - 16px (p-4) = inner 8px (rounded-lg) */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-kpi p-4 surface-panel flex flex-col justify-between">
+          <BentoSpotlight className="rounded-kpi p-4 surface-panel flex flex-col justify-between">
             <div className="flex items-center justify-between text-sm text-muted mb-2">
               <span>Smart Account Treasury</span>
               <span className="font-mono px-2 py-0.5 rounded-lg badge-brand">
@@ -494,9 +510,9 @@ export default function OrbitGuardDashboard() {
             <div className="mt-2 text-sm text-muted font-mono truncate">
               {snapshot ? snapshot.accountId : "Loading C-Address..."}
             </div>
-          </div>
+          </BentoSpotlight>
 
-          <div className="rounded-kpi p-4 surface-panel flex flex-col justify-between">
+          <BentoSpotlight className="rounded-kpi p-4 surface-panel flex flex-col justify-between">
             <div className="flex items-center justify-between text-sm text-muted mb-2">
               <span>24h Rolling Spend</span>
               <span className="text-brand-light font-medium">
@@ -518,9 +534,9 @@ export default function OrbitGuardDashboard() {
                 style={{ width: `${spendPct}%` }}
               />
             </div>
-          </div>
+          </BentoSpotlight>
 
-          <div className="rounded-kpi p-4 surface-panel flex flex-col justify-between">
+          <BentoSpotlight className="rounded-kpi p-4 surface-panel flex flex-col justify-between">
             <div className="flex items-center justify-between text-sm text-muted mb-2">
               <span>Agent Session</span>
               <span
@@ -539,9 +555,9 @@ export default function OrbitGuardDashboard() {
             <div className="mt-2 text-sm text-muted font-mono truncate">
               Ed25519: {agentHex ? shortAddr(agentHex, 7) : "—"}
             </div>
-          </div>
+          </BentoSpotlight>
 
-          <div className="rounded-kpi p-4 surface-panel-tinted flex flex-col justify-between">
+          <BentoSpotlight className="rounded-kpi p-4 surface-panel-tinted flex flex-col justify-between">
             <div className="flex items-center justify-between text-sm">
               <span className="text-on-brand-dark">Firewall Kill-Switch</span>
               <span className="inline-flex items-center gap-1 font-semibold text-brand-accent">
@@ -574,7 +590,7 @@ export default function OrbitGuardDashboard() {
                 ? "Unfreeze Treasury"
                 : "Emergency Freeze"}
             </button>
-          </div>
+          </BentoSpotlight>
         </section>
 
         {/* Main Two-Column Console */}
@@ -612,7 +628,7 @@ export default function OrbitGuardDashboard() {
                   const isPrimaryDemo = idx === 0;
 
                   return (
-                    <div
+                    <BentoSpotlight
                       key={ep.slug}
                       className="rounded-2xl p-2 surface-nested-interactive flex flex-col justify-between"
                     >
@@ -662,7 +678,7 @@ export default function OrbitGuardDashboard() {
                           )}
                         </button>
                       </div>
-                    </div>
+                    </BentoSpotlight>
                   );
                 })}
               </div>

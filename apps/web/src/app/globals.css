@@ -161,4 +161,66 @@ body {
   .divider-structural {
     border-color: color-mix(in srgb, var(--color-brand-main) 18%, transparent);
   }
+
+  /* Signature Micro-Interaction: bento-spotlight (references/css-motion.md) */
+  .bento-spotlight {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bento-spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--spot-opacity, 0);
+    transition: opacity 220ms ease;
+    background: radial-gradient(
+      320px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in srgb, var(--color-brand-accent) 18%, transparent),
+      transparent 65%
+    );
+    z-index: 0;
+  }
+
+  .bento-spotlight > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Signature Centerpiece: before-after-hero handle & focus ring */
+  .compare-handle-line {
+    background-color: var(--color-brand-accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--color-brand-accent) 45%, transparent);
+  }
+
+  .compare-range-input:focus-visible + .compare-handle-knob {
+    outline: 3px solid var(--color-brand-accent);
+    outline-offset: 3px;
+  }
 }
+
+/* Accessibility & Mobile Touch Fallbacks (Hard Engineering Rule 3) */
+@media (hover: none) {
+  .bento-spotlight::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .bento-spotlight::before {
+    opacity: 0 !important;
+    display: none !important;
+  }
+}
+
