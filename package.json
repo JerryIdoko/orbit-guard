@@ -4,6 +4,10 @@
   "private": true,
   "description": "On-chain Spend Policy Smart Account & x402/MPP Firewall for AI Agents on Stellar",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JerryIdoko/orbit-guard.git"
+  },
   "workspaces": [
     "packages/*",
     "apps/*"
