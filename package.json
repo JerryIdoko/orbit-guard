@@ -1,0 +1,24 @@
+{
+  "name": "orbit-guard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "On-chain Spend Policy Smart Account & x402/MPP Firewall for AI Agents on Stellar",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:contracts": "stellar contract build",
+    "test:contracts": "cargo test",
+    "deploy:testnet": "./scripts/deploy-testnet.sh",
+    "demo:testnet": "npx tsx scripts/demo-cli.ts",
+    "dev": "npm --workspace @orbit-guard/web run dev",
+    "build": "npm --workspace @orbit-guard/agent-sdk run build && npm --workspace @orbit-guard/web run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

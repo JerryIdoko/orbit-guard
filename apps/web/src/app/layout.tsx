@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "OrbitGuard — Soroban Smart Account Firewall for x402 & MPP AI Agents",
+  description:
+    "Cryptographic on-chain spend limits, merchant allowlists, and bounded discovery for autonomous AI agents paying x402 and MPP endpoints on Stellar.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className="dark">
+      <body className="antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+        {children}
+      </body>
+    </html>
+  );
+}

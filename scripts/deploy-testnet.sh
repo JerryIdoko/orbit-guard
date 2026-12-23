@@ -3,15 +3,20 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+export XDG_CONFIG_HOME="$ROOT_DIR/.stellar-cfg"
 
 NETWORK="testnet"
 WASM_PATH="$ROOT_DIR/target/wasm32v1-none/release/orbit_account.wasm"
 
-echo "==> [1/6] Building optimized OrbitAccount Soroban WASM..."
-stellar contract build --manifest-path "$ROOT_DIR/Cargo.toml"
+echo "==> [1/6] Checking optimized OrbitAccount Soroban WASM..."
+if [[ ! -f "$WASM_PATH" || "${1:-}" == "--rebuild" ]]; then
+  stellar contract build --manifest-path "$ROOT_DIR/Cargo.toml"
+else
+  echo "    Using existing WASM: $WASM_PATH"
+fi
 
-echo "==> [2/6] Provisioning & funding Testnet identities (orbit-owner, orbit-merchant, orbit-agent, orbit-facilitator)..."
-for IDENT in orbit-owner orbit-merchant orbit-agent orbit-facilitator; do
+echo "==> [2/6] Provisioning & funding Testnet identities (orbit-owner, orbit-merchant, orbit-discovery, orbit-agent, orbit-facilitator)..."
+for IDENT in orbit-owner orbit-merchant orbit-discovery orbit-agent orbit-facilitator; do
   if ! stellar keys address "$IDENT" >/dev/null 2>&1; then
     stellar keys generate "$IDENT" --network "$NETWORK" --fund
   else
@@ -20,7 +25,9 @@ for IDENT in orbit-owner orbit-merchant orbit-agent orbit-facilitator; do
 done
 
 OWNER_ADDR="$(stellar keys address orbit-owner)"
+OWNER_SECRET="$(stellar keys show orbit-owner)"
 MERCHANT_ADDR="$(stellar keys address orbit-merchant)"
+DISCOVERY_ADDR="$(stellar keys address orbit-discovery)"
 AGENT_ADDR="$(stellar keys address orbit-agent)"
 AGENT_SECRET="$(stellar keys show orbit-agent)"
 FACILITATOR_SECRET="$(stellar keys show orbit-facilitator)"
@@ -117,7 +124,9 @@ NEXT_PUBLIC_NETWORK_PASSPHRASE="Test SDF Network ; September 2015"
 NEXT_PUBLIC_ORBIT_ACCOUNT_ID=$ORBIT_ACCOUNT_ID
 NEXT_PUBLIC_SETTLEMENT_TOKEN_SAC=$XLM_SAC_ID
 NEXT_PUBLIC_DEMO_MERCHANT_ADDRESS=$MERCHANT_ADDR
+NEXT_PUBLIC_DISCOVERY_MERCHANT_ADDRESS=$DISCOVERY_ADDR
 NEXT_PUBLIC_OWNER_ADDRESS=$OWNER_ADDR
+ORBIT_OWNER_SECRET_KEY=$OWNER_SECRET
 ORBIT_AGENT_PUBLIC_KEY_HEX=$AGENT_PUBKEY_HEX
 ORBIT_AGENT_SECRET_KEY=$AGENT_SECRET
 ORBIT_FACILITATOR_SECRET_KEY=$FACILITATOR_SECRET

@@ -2,6 +2,7 @@
 target/
 .soroban/
 .stellar/
+.stellar-cfg/
 
 # Node / TypeScript / Next.js
 node_modules/

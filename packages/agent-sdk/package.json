@@ -1,0 +1,20 @@
+{
+  "name": "@orbit-guard/agent-sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for signing x402 & MPP Soroban Authorization Entries via OrbitGuard Smart Accounts",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^14.2.0"
+  }
+}
