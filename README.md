@@ -1,6 +1,6 @@
 # OrbitGuard — Soroban Smart Account Spend Firewall for `x402` & `MPP` AI Agents
 
-> Built for **Stellar Hacks: Full Orbit (2026)** · Live on **Stellar Testnet**
+> Built for **Stellar Hacks: Full Orbit (2026)** · Live on **Stellar Testnet** · **Live Demo:** [https://orbit-guard-sigma.vercel.app/](https://orbit-guard-sigma.vercel.app/)
 
 Autonomous AI agents paying HTTP `402 Payment Required` endpoints via **`x402`** and **`MPP` (Machine Payments Protocol)** face a critical custody flaw: giving an LLM agent a raw `G-...` secret key means a single prompt injection or malicious `402` paywall demanding `500 USDC` instead of `0.05 USDC` can drain the entire wallet.
 
