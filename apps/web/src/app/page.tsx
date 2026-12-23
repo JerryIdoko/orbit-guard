@@ -5,6 +5,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
+  Copy,
   ExternalLink,
   Lock,
   Play,
@@ -144,8 +145,9 @@ export default function OrbitGuardDashboard() {
     txUrl?: string;
   } | null>(null);
 
-  // Optional Freighter connection
+  // Optional Freighter connection & MCP copy state
   const [freighterAddr, setFreighterAddr] = useState<string | null>(null);
+  const [copiedMcp, setCopiedMcp] = useState<boolean>(false);
 
   const fetchState = useCallback(async (syncForm = false) => {
     try {
@@ -333,6 +335,38 @@ export default function OrbitGuardDashboard() {
     }
   };
 
+  const mcpSnippet = JSON.stringify(
+    {
+      mcpServers: {
+        "orbit-guard": {
+          command: "node",
+          args: ["./packages/mcp-server/dist/index.js"],
+          env: {
+            ORBIT_ACCOUNT_ID:
+              snapshot?.accountId ??
+              "CANFUXLJ74UQ5KHDEWMA6G7AWP3ORPMY55CJOTAEWEP2YRVFVHZ4NCV4",
+            ORBIT_TOKEN_SAC:
+              snapshot?.tokenId ??
+              "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            ORBIT_AGENT_SECRET_KEY: "S...SCOPED_SESSION_KEY_ONLY",
+          },
+        },
+      },
+    },
+    null,
+    2
+  );
+
+  const copyMcpConfig = async () => {
+    try {
+      await navigator.clipboard.writeText(mcpSnippet);
+      setCopiedMcp(true);
+      setTimeout(() => setCopiedMcp(false), 2000);
+    } catch {
+      // Clipboard fallback ignored
+    }
+  };
+
   const activeTrace =
     traces.find((t) => t.id === selectedTraceId) ?? traces[0] ?? null;
 
@@ -344,60 +378,69 @@ export default function OrbitGuardDashboard() {
     dailyLimitNum > 0 ? Math.min(100, (spentNum / dailyLimitNum) * 100) : 0;
 
   return (
-    <div className="min-h-screen text-slate-100">
-      {/* Top Navigation Bar */}
-      <header className="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen text-on-surface-dark">
+      {/* 30% Structural Navigation Bar */}
+      <header className="surface-nav backdrop-blur-md sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-400/20 via-blue-500/20 to-indigo-500/30 border border-cyan-400/40 flex items-center justify-center shadow-lg shadow-cyan-950/50">
-              <Shield className="w-5 h-5 text-cyan-300" />
+            {/* Solid brand container paired with --color-on-brand-main */}
+            <div className="h-11 w-11 rounded-xl bg-brand-main text-on-brand-main flex items-center justify-center shrink-0">
+              <Shield className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-white">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-on-surface-dark">
                   OrbitGuard
                 </h1>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                <span className="text-sm font-medium px-2.5 py-0.5 rounded-lg badge-brand">
                   Soroban Smart Account Firewall
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
-                Cryptographic <code className="text-cyan-300">__check_auth</code> spend policies for{" "}
-                <span className="text-slate-200 font-medium">x402 v2</span> &{" "}
-                <span className="text-slate-200 font-medium">MPP</span> AI Agents on Stellar
+              <p className="text-sm text-muted">
+                Cryptographic <code className="text-brand-light">__check_auth</code>{" "}
+                spend policies for{" "}
+                <span className="text-on-surface-dark font-semibold">x402 v2</span> &{" "}
+                <span className="text-on-surface-dark font-semibold">MPP</span> AI Agents
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             {snapshot && (
               <a
                 href={`https://stellar.expert/explorer/testnet/contract/${snapshot.accountId}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:border-cyan-400/50 hover:text-cyan-200 transition"
+                className="inline-flex items-center gap-2 text-sm px-3.5 py-2 rounded-xl btn-structural"
               >
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                Testnet <code className="font-mono">{shortAddr(snapshot.accountId)}</code>
-                <ExternalLink className="w-3.5 h-3.5 opacity-75" />
+                <span className="h-2.5 w-2.5 rounded-full bg-brand-accent" />
+                <span>Testnet</span>
+                <code className="font-mono text-brand-light">
+                  {shortAddr(snapshot.accountId)}
+                </code>
+                <ExternalLink className="w-4 h-4 text-brand-light" />
               </a>
             )}
 
             <button
               onClick={() => fetchState(false)}
               disabled={loadingState}
-              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:bg-slate-800 transition"
+              className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-xl btn-structural disabled:opacity-50"
               title="Refresh live Soroban RPC state"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingState ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-4 h-4 text-brand-light ${
+                  loadingState ? "animate-spin" : ""
+                }`}
+              />
               Sync RPC
             </button>
 
             <button
               onClick={connectFreighter}
-              className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 hover:bg-indigo-500/30 transition"
+              className="inline-flex items-center gap-1.5 text-sm px-4 py-2 rounded-xl btn-brand"
             >
-              <Wallet className="w-3.5 h-3.5" />
+              <Wallet className="w-4 h-4" />
               {freighterAddr ? shortAddr(freighterAddr) : "Freighter / Sandbox"}
             </button>
           </div>
@@ -405,26 +448,21 @@ export default function OrbitGuardDashboard() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* Status Banners: outer 20px (rounded-banner) - 12px (p-3) = inner 8px (rounded-lg) */}
         {stateError && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-4 text-sm text-rose-200 flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
-            <div>{stateError}</div>
+          <div className="rounded-banner p-3 surface-panel-tinted flex items-center gap-3 text-sm">
+            <AlertTriangle className="w-5 h-5 text-brand-accent shrink-0" />
+            <span>{stateError}</span>
           </div>
         )}
 
         {policyBanner && (
-          <div
-            className={`rounded-xl border p-3.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3 ${
-              policyBanner.type === "ok"
-                ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-200"
-                : "border-amber-500/40 bg-amber-950/30 text-amber-200"
-            }`}
-          >
+          <div className="rounded-banner p-3 surface-panel-tinted flex flex-wrap items-center justify-between gap-3 text-sm">
             <div className="flex items-center gap-2.5">
               {policyBanner.type === "ok" ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-brand-accent shrink-0" />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                <AlertTriangle className="w-5 h-5 text-brand-light shrink-0" />
               )}
               <span>{policyBanner.text}</span>
             </div>
@@ -433,87 +471,87 @@ export default function OrbitGuardDashboard() {
                 href={policyBanner.txUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium underline hover:text-white"
+                className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg btn-accent"
               >
-                Verify Tx on Stellar Expert <ExternalLink className="w-3.5 h-3.5" />
+                Verify Tx on Stellar Expert <ExternalLink className="w-4 h-4" />
               </a>
             )}
           </div>
         )}
 
-        {/* Top 4 KPI Telemetry Cards */}
+        {/* Top 4 KPI Telemetry Cards: outer 24px (rounded-kpi) - 16px (p-4) = inner 8px (rounded-lg) */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+          <div className="rounded-kpi p-4 surface-panel flex flex-col justify-between">
+            <div className="flex items-center justify-between text-sm text-muted mb-2">
               <span>Smart Account Treasury</span>
-              <span className="font-mono text-[11px] text-cyan-300">SEP-41 SAC</span>
+              <span className="font-mono px-2 py-0.5 rounded-lg badge-brand">
+                SEP-41
+              </span>
             </div>
-            <div className="text-2xl font-bold text-white">
+            <div className="text-2xl font-bold text-on-surface-dark">
               {snapshot ? `${formatXlm(snapshot.treasuryBalanceStroops)} XLM` : "—"}
             </div>
-            <div className="mt-2 text-[11px] text-slate-400 font-mono truncate">
+            <div className="mt-2 text-sm text-muted font-mono truncate">
               {snapshot ? snapshot.accountId : "Loading C-Address..."}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
-              <span>24h Rolling Agent Spend</span>
-              <span className="text-[11px] text-slate-300">
-                {snapshot ? `${snapshot.agentSpend.txCount} settled txs` : "—"}
+          <div className="rounded-kpi p-4 surface-panel flex flex-col justify-between">
+            <div className="flex items-center justify-between text-sm text-muted mb-2">
+              <span>24h Rolling Spend</span>
+              <span className="text-brand-light font-medium">
+                {snapshot ? `${snapshot.agentSpend.txCount} txs` : "—"}
               </span>
             </div>
-            <div className="text-2xl font-bold text-white">
+            <div className="text-xl font-bold text-on-surface-dark">
               {snapshot
                 ? `${formatXlm(snapshot.agentSpend.spentInWindow)} / ${
-                    snapshot.agentPolicy ? formatXlm(snapshot.agentPolicy.dailyLimit) : "0"
+                    snapshot.agentPolicy
+                      ? formatXlm(snapshot.agentPolicy.dailyLimit)
+                      : "0"
                   } XLM`
                 : "—"}
             </div>
-            <div className="mt-2.5 w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div className="mt-3 w-full h-2.5 rounded-lg bg-surface-dark overflow-hidden border divider-structural">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all duration-500"
+                className="h-full rounded-lg bg-brand-main transition-all duration-500"
                 style={{ width: `${spendPct}%` }}
               />
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
-              <span>Delegated Agent Session</span>
+          <div className="rounded-kpi p-4 surface-panel flex flex-col justify-between">
+            <div className="flex items-center justify-between text-sm text-muted mb-2">
+              <span>Agent Session</span>
               <span
-                className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
+                className={`px-2.5 py-0.5 rounded-lg text-sm font-semibold ${
                   snapshot?.agentPolicy?.active
-                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                    : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+                    ? "badge-solid-brand"
+                    : "badge-brand"
                 }`}
               >
-                {snapshot?.agentPolicy?.active ? "SESSION ACTIVE" : "REVOKED"}
+                {snapshot?.agentPolicy?.active ? "ACTIVE" : "REVOKED"}
               </span>
             </div>
-            <div className="text-base font-semibold text-white truncate">
+            <div className="text-lg font-bold text-on-surface-dark truncate">
               {snapshot?.agentPolicy?.name ?? "alpha-research-agent"}
             </div>
-            <div className="mt-2 text-[11px] text-slate-400 font-mono truncate">
-              Ed25519: {agentHex ? shortAddr(agentHex, 8) : "—"}
+            <div className="mt-2 text-sm text-muted font-mono truncate">
+              Ed25519: {agentHex ? shortAddr(agentHex, 7) : "—"}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Firewall Kill-Switch</span>
-              <span
-                className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-                  snapshot?.config.paused ? "text-rose-400" : "text-emerald-400"
-                }`}
-              >
+          <div className="rounded-kpi p-4 surface-panel-tinted flex flex-col justify-between">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-on-brand-dark">Firewall Kill-Switch</span>
+              <span className="inline-flex items-center gap-1 font-semibold text-brand-accent">
                 {snapshot?.config.paused ? (
                   <>
-                    <Lock className="w-3 h-3" /> FROZEN
+                    <Lock className="w-4 h-4" /> FROZEN
                   </>
                 ) : (
                   <>
-                    <ShieldCheck className="w-3.5 h-3.5" /> ARMED
+                    <ShieldCheck className="w-4 h-4" /> ARMED
                   </>
                 )}
               </span>
@@ -521,22 +559,20 @@ export default function OrbitGuardDashboard() {
             <button
               onClick={toggleEmergencyFreeze}
               disabled={!snapshot || policyBusy !== null}
-              className={`mt-3 w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition border ${
-                snapshot?.config.paused
-                  ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30"
-                  : "bg-rose-500/15 border-rose-500/40 text-rose-200 hover:bg-rose-500/25"
-              } disabled:opacity-50`}
+              className={`mt-3 w-full py-2.5 px-3 rounded-lg text-sm flex items-center justify-center gap-2 disabled:opacity-50 ${
+                snapshot?.config.paused ? "btn-accent" : "btn-structural"
+              }`}
             >
               {policyBusy === "pause" ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <RefreshCw className="w-4 h-4 animate-spin" />
               ) : snapshot?.config.paused ? (
-                <Unlock className="w-3.5 h-3.5" />
+                <Unlock className="w-4 h-4" />
               ) : (
-                <Lock className="w-3.5 h-3.5" />
+                <Lock className="w-4 h-4 text-brand-light" />
               )}
               {snapshot?.config.paused
-                ? "Unfreeze Smart Account On-Chain"
-                : "Emergency Freeze All Agents"}
+                ? "Unfreeze Treasury"
+                : "Emergency Freeze"}
             </button>
           </div>
         </section>
@@ -544,80 +580,83 @@ export default function OrbitGuardDashboard() {
         {/* Main Two-Column Console */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column (7 cols): Live HTTP 402 Agent Execution Playground */}
-          <section className="lg:col-span-7 space-y-5">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <div>
-                  <h2 className="text-base font-semibold text-white flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-cyan-400" />
-                    Live HTTP 402 Agent Execution Playground
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Trigger real HTTP <code className="text-slate-200">402 Payment Required</code>{" "}
-                    handshakes settled or blocked live by Soroban{" "}
-                    <code className="text-cyan-300">__check_auth</code> on Stellar Testnet.
-                  </p>
-                </div>
+          <section className="lg:col-span-7 space-y-6">
+            {/* Outer Panel: 32px (rounded-panel) - 16px (p-4) = Inner Cards 16px (rounded-2xl) */}
+            <div className="rounded-panel p-4 surface-panel space-y-4">
+              <div className="px-1 pt-1">
+                <h2 className="text-lg font-bold text-on-surface-dark flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-brand-accent" />
+                  Live HTTP 402 Agent Execution Playground
+                </h2>
+                <p className="text-sm text-muted mt-1">
+                  Trigger real HTTP{" "}
+                  <code className="text-on-surface-dark font-mono">
+                    402 Payment Required
+                  </code>{" "}
+                  handshakes settled or blocked live by Soroban{" "}
+                  <code className="text-brand-light font-mono">__check_auth</code>{" "}
+                  on Stellar Testnet.
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {endpoints.map((ep) => {
+              {/* Nested Scenario Cards: outer 16px (rounded-2xl) - 8px (p-2) = inner controls 8px (rounded-lg) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {endpoints.map((ep, idx) => {
                   const isRunning = runningSlug === ep.slug;
                   const isUnlistedAllowed =
-                    unlistedMerchant &&
+                    Boolean(unlistedMerchant) &&
                     ep.requirement.payTo === unlistedMerchant &&
-                    snapshot?.allowedMerchants.includes(unlistedMerchant);
-
-                  const outcomeStyle =
-                    ep.expectedOutcome === "approved" ||
-                    (ep.slug === "unlisted-overcap" && isUnlistedAllowed)
-                      ? "border-emerald-500/30 hover:border-emerald-400/60"
-                      : ep.expectedOutcome === "discovery"
-                      ? "border-cyan-500/30 hover:border-cyan-400/60"
-                      : "border-rose-500/30 hover:border-rose-400/60";
+                    Boolean(snapshot?.allowedMerchants.includes(unlistedMerchant));
+                  const isAttack =
+                    ep.expectedOutcome === "blocked" && !isUnlistedAllowed;
+                  const isPrimaryDemo = idx === 0;
 
                   return (
                     <div
                       key={ep.slug}
-                      className={`rounded-xl border bg-slate-950/70 p-4 flex flex-col justify-between transition ${outcomeStyle}`}
+                      className="rounded-2xl p-2 surface-nested-interactive flex flex-col justify-between"
                     >
-                      <div>
+                      <div className="p-2">
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span
-                            className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-md ${
-                              ep.expectedOutcome === "blocked" && !isUnlistedAllowed
-                                ? "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+                            className={`text-sm font-semibold px-2.5 py-0.5 rounded-lg ${
+                              isAttack
+                                ? "badge-brand"
                                 : ep.expectedOutcome === "discovery"
-                                ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
-                                : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                                ? "badge-solid-light"
+                                : "badge-solid-brand"
                             }`}
                           >
                             {ep.badge}
                           </span>
                         </div>
-                        <h3 className="text-sm font-semibold text-white">{ep.title}</h3>
-                        <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                        <h3 className="text-base font-bold text-on-surface-dark">
+                          {ep.title}
+                        </h3>
+                        <p className="text-sm text-muted mt-1">
                           {ep.requirement.description}
                         </p>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono text-slate-400">
+                      <div className="mt-2 p-2 border-t divider-structural flex items-center justify-between gap-2">
+                        <span className="text-sm font-mono text-muted">
                           payTo: {shortAddr(ep.requirement.payTo, 4)}
                         </span>
                         <button
                           onClick={() => runScenario(ep.slug)}
                           disabled={runningSlug !== null}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 hover:bg-cyan-500/30 disabled:opacity-50 transition"
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm disabled:opacity-50 ${
+                            isPrimaryDemo ? "btn-accent" : "btn-brand"
+                          }`}
                         >
                           {isRunning ? (
                             <>
-                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                              <RefreshCw className="w-4 h-4 animate-spin" />
                               Settling...
                             </>
                           ) : (
                             <>
-                              <Play className="w-3.5 h-3.5" />
+                              <Play className="w-4 h-4" />
                               Run 402 Call
                             </>
                           )}
@@ -629,67 +668,68 @@ export default function OrbitGuardDashboard() {
               </div>
             </div>
 
-            {/* Deep Protocol & Soroban Auth-Entry Inspector */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                  <Terminal className="w-4 h-4 text-indigo-400" />
+            {/* Deep Protocol & Soroban Auth-Entry Inspector: 32px (rounded-panel) - 16px (p-4) = 16px (rounded-2xl) */}
+            <div className="rounded-panel p-4 surface-panel-tinted space-y-4">
+              <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold text-on-brand-dark flex items-center gap-2">
+                  <Terminal className="w-5 h-5 text-brand-accent" />
                   HTTP 402 & Soroban Auth-Entry Inspector
                 </h2>
                 {traces.length > 1 && (
-                  <div className="flex items-center gap-1.5 overflow-x-auto">
-                    {traces.slice(0, 4).map((t) => (
-                      <button
-                        key={t.id}
-                        onClick={() => setSelectedTraceId(t.id)}
-                        className={`text-[11px] px-2.5 py-1 rounded-md border transition ${
-                          activeTrace?.id === t.id
-                            ? "bg-slate-800 border-cyan-400/50 text-white"
-                            : "bg-slate-950 border-slate-800 text-slate-400"
-                        }`}
-                      >
-                        {t.timestamp} · {t.httpStatus}
-                      </button>
-                    ))}
+                  <div className="flex items-center gap-2 overflow-x-auto">
+                    {traces.slice(0, 4).map((t) => {
+                      const isActive = activeTrace?.id === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          onClick={() => setSelectedTraceId(t.id)}
+                          className={`text-sm px-3 py-1 rounded-2xl font-medium transition ${
+                            isActive ? "btn-accent" : "btn-structural"
+                          }`}
+                        >
+                          {t.timestamp} · {t.httpStatus}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
               {!activeTrace ? (
-                <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center">
-                  <Sparkles className="w-6 h-6 text-cyan-400/70 mx-auto mb-2" />
-                  <p className="text-sm text-slate-300 font-medium">
-                    Click any scenario above to inspect a live HTTP 402 handshake
+                <div className="rounded-2xl p-6 surface-nested text-center">
+                  <Sparkles className="w-6 h-6 text-brand-accent mx-auto mb-2" />
+                  <p className="text-base text-on-surface-dark font-semibold">
+                    Select any scenario above to execute a live HTTP 402 handshake
                   </p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Displays the 402 challenge headers, signed{" "}
-                    <code>SorobanAuthorizationEntry</code> XDR, and on-chain{" "}
-                    <code>__check_auth</code> verdict.
+                  <p className="text-sm text-muted mt-1">
+                    Inspects the 402 challenge headers, signed{" "}
+                    <code className="text-brand-light font-mono">
+                      SorobanAuthorizationEntry
+                    </code>{" "}
+                    XDR, and on-chain{" "}
+                    <code className="text-brand-light font-mono">
+                      __check_auth
+                    </code>{" "}
+                    verdict.
                   </p>
                 </div>
               ) : (
-                <div className="space-y-3.5 text-xs">
-                  {/* Verdict Banner */}
-                  <div
-                    className={`rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3 ${
-                      activeTrace.settlement?.settled
-                        ? "border-emerald-500/40 bg-emerald-950/30"
-                        : "border-rose-500/40 bg-rose-950/30"
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
+                <div className="space-y-4 text-sm">
+                  {/* Verdict Card: outer 16px (rounded-2xl) - 8px (p-2) = inner button 8px (rounded-lg) */}
+                  <div className="rounded-2xl p-2 surface-nested flex flex-wrap items-center justify-between gap-3">
+                    <div className="p-2 flex items-start gap-3">
                       {activeTrace.settlement?.settled ? (
-                        <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                        <ShieldCheck className="w-6 h-6 text-brand-main shrink-0 mt-0.5" />
                       ) : (
-                        <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                        <ShieldAlert className="w-6 h-6 text-brand-accent shrink-0 mt-0.5" />
                       )}
                       <div>
-                        <div className="font-semibold text-sm text-white">
+                        <div className="font-bold text-base text-on-surface-dark">
                           {activeTrace.settlement?.settled
                             ? `HTTP 200 OK — Settled on Stellar Testnet (${activeTrace.latencyMs}ms)`
                             : `HTTP 402 Blocked — Rejected by Soroban __check_auth (${activeTrace.settlement?.firewallError?.name})`}
                         </div>
-                        <p className="text-slate-300 mt-0.5">
+                        <p className="text-muted mt-1">
                           {activeTrace.settlement?.settled
                             ? `Authorized ${formatXlm(
                                 activeTrace.signedPayload?.amount ?? "0"
@@ -697,7 +737,8 @@ export default function OrbitGuardDashboard() {
                                 activeTrace.signedPayload?.payer ?? ""
                               )} in ledger #${activeTrace.settlement.ledger}.`
                             : `${
-                                activeTrace.settlement?.firewallError?.description ??
+                                activeTrace.settlement?.firewallError
+                                  ?.description ??
                                 "On-chain policy check blocked unauthorized spend."
                               } (0.00 XLM lost even though agent signed the auth entry!)`}
                         </p>
@@ -705,38 +746,57 @@ export default function OrbitGuardDashboard() {
                     </div>
 
                     {activeTrace.settlement?.explorerUrl && (
-                      <a
-                        href={activeTrace.settlement.explorerUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold hover:bg-emerald-500/30"
-                      >
-                        Stellar Expert Tx <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
+                      <div className="p-2">
+                        <a
+                          href={activeTrace.settlement.explorerUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg btn-accent"
+                        >
+                          Stellar Expert Tx <ExternalLink className="w-4 h-4" />
+                        </a>
+                      </div>
                     )}
                   </div>
 
-                  {/* 3-Stage Trace Breakdown */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5">
-                      <div className="text-[11px] font-semibold text-cyan-300 mb-1.5">
-                        1. Signed Soroban Auth Entry ({activeTrace.signedPayload?.protocol.toUpperCase()})
+                  {/* 2-Column Trace Breakdown: 16px (rounded-2xl) children inside 32px / p-4 panel */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded-2xl p-4 surface-nested">
+                      <div className="text-sm font-bold text-brand-light mb-2">
+                        1. Signed Soroban Auth Entry (
+                        {activeTrace.signedPayload?.protocol.toUpperCase()})
                       </div>
-                      <div className="space-y-1 font-mono text-[11px] text-slate-300">
-                        <div>Payer (C-Addr): {shortAddr(activeTrace.signedPayload?.payer ?? "", 8)}</div>
-                        <div>Agent PubKey:   {shortAddr(activeTrace.signedPayload?.agentPublicKeyHex ?? "", 8)}</div>
-                        <div>Expiry Ledger:  #{activeTrace.signedPayload?.expirationLedger}</div>
-                        <div className="pt-1 text-slate-400 break-all">
-                          XDR: {activeTrace.signedPayload?.signedAuthEntryXdr.slice(0, 88)}...
+                      <div className="space-y-1 font-mono text-sm text-on-surface-dark">
+                        <div>
+                          Payer:{" "}
+                          {shortAddr(activeTrace.signedPayload?.payer ?? "", 7)}
+                        </div>
+                        <div>
+                          Agent:{" "}
+                          {shortAddr(
+                            activeTrace.signedPayload?.agentPublicKeyHex ?? "",
+                            7
+                          )}
+                        </div>
+                        <div>
+                          Expiry: #{activeTrace.signedPayload?.expirationLedger}
+                        </div>
+                        <div className="pt-1.5 text-muted break-all">
+                          XDR:{" "}
+                          {activeTrace.signedPayload?.signedAuthEntryXdr.slice(
+                            0,
+                            78
+                          )}
+                          ...
                         </div>
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5">
-                      <div className="text-[11px] font-semibold text-indigo-300 mb-1.5">
+                    <div className="rounded-2xl p-4 surface-nested">
+                      <div className="text-sm font-bold text-brand-light mb-2">
                         2. Response Payload / Firewall Diagnostic
                       </div>
-                      <pre className="font-mono text-[11px] text-slate-300 whitespace-pre-wrap break-all max-h-32 overflow-y-auto">
+                      <pre className="font-mono text-sm text-on-surface-dark whitespace-pre-wrap break-all max-h-36 overflow-y-auto">
                         {JSON.stringify(activeTrace.responseBody, null, 2)}
                       </pre>
                     </div>
@@ -746,26 +806,28 @@ export default function OrbitGuardDashboard() {
             </div>
           </section>
 
-          {/* Right Column (5 cols): Owner Policy Configurator & Merchant Allowlist */}
-          <section className="lg:col-span-5 space-y-5">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h2 className="text-base font-semibold text-white flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-emerald-400" />
-                    On-Chain Spend Policy Firewall
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Enforced inside <code className="text-cyan-300">OrbitAccount::__check_auth</code>{" "}
-                    on every SAC transfer.
-                  </p>
-                </div>
+          {/* Right Column (5 cols): Policy Configurator, Allowlist & MCP Config */}
+          <section className="lg:col-span-5 space-y-6">
+            {/* Spend Policy Panel: 32px (rounded-panel) - 16px (p-4) = 16px (rounded-2xl) controls */}
+            <div className="rounded-panel p-4 surface-panel space-y-4">
+              <div className="px-1 pt-1">
+                <h2 className="text-lg font-bold text-on-surface-dark flex items-center gap-2">
+                  <Activity className="w-5 h-5 text-brand-main" />
+                  On-Chain Spend Policy Firewall
+                </h2>
+                <p className="text-sm text-muted mt-1">
+                  Enforced inside{" "}
+                  <code className="text-brand-light font-mono">
+                    OrbitAccount::__check_auth
+                  </code>{" "}
+                  on every SAC transfer.
+                </p>
               </div>
 
-              <form onSubmit={savePolicyOnChain} className="space-y-3.5">
-                <div className="grid grid-cols-2 gap-3">
+              <form onSubmit={savePolicyOnChain} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-slate-300 mb-1">
+                    <label className="block text-sm font-medium text-on-surface-dark mb-1.5">
                       Max Per-Tx Cap (XLM)
                     </label>
                     <input
@@ -774,11 +836,11 @@ export default function OrbitGuardDashboard() {
                       min="0.01"
                       value={maxPerTxXlm}
                       onChange={(e) => setMaxPerTxXlm(e.target.value)}
-                      className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full rounded-2xl surface-input px-3.5 py-2.5 text-base"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-300 mb-1">
+                    <label className="block text-sm font-medium text-on-surface-dark mb-1.5">
                       24h Rolling Limit (XLM)
                     </label>
                     <input
@@ -787,15 +849,15 @@ export default function OrbitGuardDashboard() {
                       min="0.01"
                       value={dailyLimitXlm}
                       onChange={(e) => setDailyLimitXlm(e.target.value)}
-                      className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full rounded-2xl surface-input px-3.5 py-2.5 text-base"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-300 mb-1">
+                  <label className="block text-sm font-medium text-on-surface-dark mb-1.5">
                     Bounded Open-Web Discovery Cap (XLM){" "}
-                    <span className="text-slate-500">(0 = strict allowlist only)</span>
+                    <span className="text-muted">(0 = strict allowlist)</span>
                   </label>
                   <input
                     type="number"
@@ -803,62 +865,71 @@ export default function OrbitGuardDashboard() {
                     min="0"
                     value={discoveryMaxXlm}
                     onChange={(e) => setDiscoveryMaxXlm(e.target.value)}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full rounded-2xl surface-input px-3.5 py-2.5 text-base"
                   />
                 </div>
 
-                <label className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 cursor-pointer">
+                <label className="flex items-center justify-between rounded-2xl p-3.5 surface-nested cursor-pointer gap-3">
                   <div>
-                    <div className="text-xs font-medium text-white">
+                    <div className="text-base font-semibold text-on-surface-dark">
                       Agent Session Key Enabled
                     </div>
-                    <div className="text-[11px] text-slate-400">
-                      Uncheck to revoke agent key (#4 AgentRevoked) without losing spend history
+                    <div className="text-sm text-muted">
+                      Uncheck to revoke session key (#4 AgentRevoked) on-chain
                     </div>
                   </div>
                   <input
                     type="checkbox"
                     checked={agentActiveInput}
                     onChange={(e) => setAgentActiveInput(e.target.checked)}
-                    className="h-4 w-4 accent-cyan-400"
+                    className="h-5 w-5 accent-brand-accent shrink-0"
                   />
                 </label>
 
+                {/* Primary 10% High-Signal Accent CTA */}
                 <button
                   type="submit"
                   disabled={policyBusy !== null || !snapshot}
-                  className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 hover:opacity-95 disabled:opacity-50 transition flex items-center justify-center gap-2"
+                  className="w-full py-3 px-4 rounded-2xl text-base btn-accent disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {policyBusy === "policy" && (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <RefreshCw className="w-4 h-4 animate-spin" />
                   )}
                   Commit Policy Update to Stellar Testnet
                 </button>
               </form>
             </div>
 
-            {/* Merchant Allowlist Firewall */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3.5">
-              <div>
-                <h2 className="text-sm font-semibold text-white">
-                  Approved Merchant Allowlist (<code className="text-cyan-300">payTo</code>)
+            {/* Merchant Allowlist Firewall: 32px (rounded-panel) - 16px (p-4) = 16px (rounded-2xl) rows */}
+            <div className="rounded-panel p-4 surface-panel space-y-4">
+              <div className="px-1 pt-1">
+                <h2 className="text-lg font-bold text-on-surface-dark">
+                  Approved Merchant Allowlist (
+                  <code className="text-brand-light font-mono">payTo</code>)
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Allowlisted merchants can receive up to{" "}
-                  <span className="text-slate-200">{maxPerTxXlm} XLM/tx</span>. Unlisted
-                  merchants are capped at{" "}
-                  <span className="text-slate-200">{discoveryMaxXlm} XLM/tx</span>.
+                <p className="text-sm text-muted mt-1">
+                  Allowlisted merchants accept up to{" "}
+                  <span className="text-on-surface-dark font-semibold">
+                    {maxPerTxXlm} XLM/tx
+                  </span>
+                  . Unlisted endpoints are capped at{" "}
+                  <span className="text-on-surface-dark font-semibold">
+                    {discoveryMaxXlm} XLM/tx
+                  </span>
+                  .
                 </p>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {snapshot?.allowedMerchants.map((m) => (
                   <div
                     key={m}
-                    className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 flex items-center justify-between text-xs"
+                    className="rounded-2xl p-2 surface-nested flex items-center justify-between text-sm"
                   >
-                    <code className="font-mono text-slate-300">{shortAddr(m, 8)}</code>
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    <code className="px-2 font-mono text-on-surface-dark">
+                      {shortAddr(m, 8)}
+                    </code>
+                    <span className="px-2.5 py-1 rounded-lg font-semibold badge-solid-brand">
                       ALLOWLISTED
                     </span>
                   </div>
@@ -866,10 +937,11 @@ export default function OrbitGuardDashboard() {
               </div>
 
               {unlistedMerchant && (
-                <div className="pt-2 border-t border-slate-800/80">
-                  <div className="text-[11px] text-slate-400 mb-2">
-                    Interactive Judge Test: Toggle allowlist status for OpenMesh Merchant (
-                    <code className="font-mono text-slate-300">
+                <div className="pt-3 border-t divider-structural space-y-2.5">
+                  <div className="text-sm text-muted">
+                    Interactive Judge Test: Toggle allowlist status for OpenMesh
+                    Merchant (
+                    <code className="font-mono text-brand-light">
                       {shortAddr(unlistedMerchant, 5)}
                     </code>
                     ) and re-run the <strong>1.20 XLM MPP</strong> call:
@@ -877,10 +949,10 @@ export default function OrbitGuardDashboard() {
                   <button
                     onClick={toggleUnlistedMerchant}
                     disabled={policyBusy !== null}
-                    className="w-full py-2 px-3 rounded-xl text-xs font-semibold border border-indigo-400/40 bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25 disabled:opacity-50 transition flex items-center justify-center gap-2"
+                    className="w-full py-2.5 px-4 rounded-2xl text-sm font-semibold btn-structural disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {policyBusy === "merchant" && (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <RefreshCw className="w-4 h-4 animate-spin" />
                     )}
                     {snapshot?.allowedMerchants.includes(unlistedMerchant)
                       ? "Remove OpenMesh Merchant from Allowlist"
@@ -890,40 +962,27 @@ export default function OrbitGuardDashboard() {
               )}
             </div>
 
-            {/* MCP Agent Server Config Card */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                  <Terminal className="w-4 h-4 text-cyan-400" />
-                  Connect Claude / Cursor / Antigravity via MCP
+            {/* MCP Agent Server Config Card: 32px (rounded-panel) - 16px (p-4) = 16px (rounded-2xl) code block */}
+            <div className="rounded-panel p-4 surface-panel space-y-3">
+              <div className="px-1 pt-1 flex items-center justify-between gap-2">
+                <h2 className="text-base font-bold text-on-surface-dark flex items-center gap-2">
+                  <Terminal className="w-4 h-4 text-brand-main" />
+                  Connect via MCP
                 </h2>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                  @orbit-guard/mcp-server
-                </span>
+                <button
+                  onClick={copyMcpConfig}
+                  className="inline-flex items-center gap-1.5 text-sm px-3 py-1 rounded-2xl btn-structural"
+                >
+                  <Copy className="w-3.5 h-3.5 text-brand-light" />
+                  {copiedMcp ? "Copied!" : "Copy JSON"}
+                </button>
               </div>
-              <p className="text-xs text-slate-400">
-                Drop into <code className="text-slate-200">mcp_config.json</code> to give any AI agent{" "}
-                <code>orbit_get_budget_status</code>, <code>orbit_preflight_payment</code>, and{" "}
-                <code>orbit_fetch_paid_resource</code> backed by this Smart Account:
+              <p className="px-1 text-sm text-muted">
+                Add <code className="text-brand-light">@orbit-guard/mcp-server</code>{" "}
+                to Claude, Cursor, or Antigravity:
               </p>
-              <pre className="rounded-xl border border-slate-800 bg-slate-950/90 p-3 font-mono text-[11px] text-cyan-200 overflow-x-auto">
-{JSON.stringify(
-  {
-    mcpServers: {
-      "orbit-guard": {
-        command: "node",
-        args: ["./packages/mcp-server/dist/index.js"],
-        env: {
-          ORBIT_ACCOUNT_ID: snapshot?.accountId ?? "CANFUXLJ74UQ5KHDEWMA6G7AWP3ORPMY55CJOTAEWEP2YRVFVHZ4NCV4",
-          ORBIT_TOKEN_SAC: snapshot?.tokenId ?? "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-          ORBIT_AGENT_SECRET_KEY: "S...SCOPED_SESSION_KEY_ONLY",
-        },
-      },
-    },
-  },
-  null,
-  2
-)}
+              <pre className="rounded-2xl p-4 surface-nested font-mono text-sm text-brand-light overflow-x-auto">
+                {mcpSnippet}
               </pre>
             </div>
           </section>

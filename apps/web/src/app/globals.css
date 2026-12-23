@@ -2,12 +2,163 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Deterministically generated via:
+ * python3 ~/.agents/skills/design-math/scripts/design_tokens.py "#149CB8" --scale 1.25 --format css
+ */
 :root {
+  --color-brand-main: #149CB8;
+  --color-brand-accent: #F2D81A;
+  --color-brand-light: #8BC7D3;
+  --color-brand-dark: #083C46;
+  --color-surface-light: #E6F6FA;
+  --color-surface-dark: #131617;
+  --color-on-brand-main: #0B0F14; /* contrast 5.93:1 (AA) */
+  --color-on-brand-accent: #0B0F14; /* contrast 13.37:1 (AA) */
+  --color-on-brand-light: #0B0F14; /* contrast 10.26:1 (AA) */
+  --color-on-brand-dark: #F8FAFC; /* contrast 11.5:1 (AA) */
+  --color-on-surface-light: #0B0F14; /* contrast 17.32:1 (AA) */
+  --color-on-surface-dark: #F8FAFC; /* contrast 17.38:1 (AA) */
+  --text-sm: clamp(0.833rem, 0.833rem + 0.62vw, 0.9rem);
+  --text-base: clamp(1.0rem, 1.0rem + 0.72vw, 1.125rem);
+  --text-lg: clamp(1.2rem, 1.2rem + 0.87vw, 1.406rem);
+  --text-xl: clamp(1.44rem, 1.44rem + 1.07vw, 1.758rem);
+  --text-2xl: clamp(1.728rem, 1.728rem + 1.34vw, 2.197rem);
+  --text-3xl: clamp(2.074rem, 2.074rem + 1.71vw, 2.747rem);
+  --text-4xl: clamp(2.488rem, 2.488rem + 2.2vw, 3.433rem);
+}
+
+html {
   color-scheme: dark;
 }
 
+/* 60% Dominant Canvas (--color-surface-dark + subtle --color-brand-dark tint) */
 body {
-  background: radial-gradient(circle at 15% 0%, #0f172a 0%, #050811 55%, #03050a 100%);
-  color: #f8fafc;
+  background-color: var(--color-surface-dark);
+  background-image: radial-gradient(
+    circle at 18% 0%,
+    color-mix(in srgb, var(--color-brand-dark) 55%, var(--color-surface-dark)) 0%,
+    var(--color-surface-dark) 62%
+  );
+  color: var(--color-on-surface-dark);
+  font-size: var(--text-base);
   min-height: 100vh;
+}
+
+/* 30% Structural UI semantic surfaces & borders derived strictly from --color-brand-* and --color-surface-* */
+@layer components {
+  .surface-nav {
+    background-color: color-mix(in srgb, var(--color-surface-dark) 86%, var(--color-brand-dark));
+    border-bottom: 1px solid color-mix(in srgb, var(--color-brand-main) 20%, transparent);
+  }
+
+  .surface-panel {
+    background-color: color-mix(in srgb, var(--color-brand-main) 10%, var(--color-surface-dark));
+    border: 1px solid color-mix(in srgb, var(--color-brand-main) 20%, transparent);
+    color: var(--color-on-surface-dark);
+  }
+
+  .surface-panel-tinted {
+    background-color: color-mix(in srgb, var(--color-brand-dark) 65%, var(--color-surface-dark));
+    border: 1px solid color-mix(in srgb, var(--color-brand-main) 24%, transparent);
+    color: var(--color-on-brand-dark);
+  }
+
+  .surface-nested {
+    background-color: color-mix(in srgb, var(--color-surface-dark) 92%, var(--color-brand-dark));
+    border: 1px solid color-mix(in srgb, var(--color-brand-main) 18%, transparent);
+    color: var(--color-on-surface-dark);
+  }
+
+  .surface-nested-interactive {
+    background-color: color-mix(in srgb, var(--color-surface-dark) 90%, var(--color-brand-dark));
+    border: 1px solid color-mix(in srgb, var(--color-brand-main) 20%, transparent);
+    color: var(--color-on-surface-dark);
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .surface-nested-interactive:hover {
+    background-color: color-mix(in srgb, var(--color-brand-main) 14%, var(--color-surface-dark));
+    border-color: var(--color-brand-main);
+  }
+
+  .surface-input {
+    background-color: var(--color-surface-dark);
+    border: 1px solid color-mix(in srgb, var(--color-brand-main) 26%, transparent);
+    color: var(--color-on-surface-dark);
+  }
+
+  .surface-input:focus {
+    outline: 2px solid var(--color-brand-accent);
+    outline-offset: 1px;
+    border-color: var(--color-brand-accent);
+  }
+
+  .badge-brand {
+    background-color: color-mix(in srgb, var(--color-brand-main) 18%, var(--color-surface-dark));
+    border: 1px solid color-mix(in srgb, var(--color-brand-main) 36%, transparent);
+    color: var(--color-brand-light);
+  }
+
+  .badge-solid-brand {
+    background-color: var(--color-brand-main);
+    color: var(--color-on-brand-main);
+  }
+
+  .badge-solid-light {
+    background-color: var(--color-brand-light);
+    color: var(--color-on-brand-light);
+  }
+
+  .badge-accent {
+    background-color: var(--color-brand-accent);
+    color: var(--color-on-brand-accent);
+  }
+
+  /* 10% High-Signal Accent CTA & Active Controls */
+  .btn-accent {
+    background-color: var(--color-brand-accent);
+    color: var(--color-on-brand-accent);
+    font-weight: 600;
+    transition: transform 120ms ease, filter 120ms ease;
+  }
+
+  .btn-accent:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+
+  .btn-accent:focus-visible {
+    outline: 2px solid var(--color-brand-accent);
+    outline-offset: 2px;
+  }
+
+  .btn-brand {
+    background-color: var(--color-brand-main);
+    color: var(--color-on-brand-main);
+    font-weight: 600;
+    transition: filter 120ms ease;
+  }
+
+  .btn-brand:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .btn-structural {
+    background-color: color-mix(in srgb, var(--color-brand-main) 14%, var(--color-surface-dark));
+    border: 1px solid color-mix(in srgb, var(--color-brand-main) 28%, transparent);
+    color: var(--color-on-surface-dark);
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  .btn-structural:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-brand-main) 22%, var(--color-surface-dark));
+    border-color: var(--color-brand-light);
+  }
+
+  .text-muted {
+    color: color-mix(in srgb, var(--color-on-surface-dark) 72%, var(--color-brand-light));
+  }
+
+  .divider-structural {
+    border-color: color-mix(in srgb, var(--color-brand-main) 18%, transparent);
+  }
 }
