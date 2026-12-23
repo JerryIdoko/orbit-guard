@@ -889,6 +889,43 @@ export default function OrbitGuardDashboard() {
                 </div>
               )}
             </div>
+
+            {/* MCP Agent Server Config Card */}
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                  <Terminal className="w-4 h-4 text-cyan-400" />
+                  Connect Claude / Cursor / Antigravity via MCP
+                </h2>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                  @orbit-guard/mcp-server
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Drop into <code className="text-slate-200">mcp_config.json</code> to give any AI agent{" "}
+                <code>orbit_get_budget_status</code>, <code>orbit_preflight_payment</code>, and{" "}
+                <code>orbit_fetch_paid_resource</code> backed by this Smart Account:
+              </p>
+              <pre className="rounded-xl border border-slate-800 bg-slate-950/90 p-3 font-mono text-[11px] text-cyan-200 overflow-x-auto">
+{JSON.stringify(
+  {
+    mcpServers: {
+      "orbit-guard": {
+        command: "node",
+        args: ["./packages/mcp-server/dist/index.js"],
+        env: {
+          ORBIT_ACCOUNT_ID: snapshot?.accountId ?? "CANFUXLJ74UQ5KHDEWMA6G7AWP3ORPMY55CJOTAEWEP2YRVFVHZ4NCV4",
+          ORBIT_TOKEN_SAC: snapshot?.tokenId ?? "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          ORBIT_AGENT_SECRET_KEY: "S...SCOPED_SESSION_KEY_ONLY",
+        },
+      },
+    },
+  },
+  null,
+  2
+)}
+              </pre>
+            </div>
           </section>
         </div>
       </main>

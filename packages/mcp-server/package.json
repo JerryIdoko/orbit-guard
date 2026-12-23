@@ -1,0 +1,16 @@
+{
+  "name": "@orbit-guard/mcp-server",
+  "version": "0.1.0",
+  "description": "Model Context Protocol (MCP) server enabling AI agents to inspect budgets and pay x402 & MPP Stellar endpoints via OrbitGuard Smart Accounts",
+  "type": "module",
+  "bin": {
+    "orbit-guard-mcp": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@orbit-guard/agent-sdk": "*"
+  }
+}

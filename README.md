@@ -57,6 +57,7 @@ Facilitator / MPP Settlement ──────────┴─► 5. SEP-41 S
 
 - `contracts/orbit_account` — Rust Soroban Smart Account (`CustomAccountInterface` `__check_auth`), rolling ledger window spend tracker, pre-flight verifier (`check_spend_preflight`), and 5 unit/adversarial test suites.
 - `packages/agent-sdk` (`@orbit-guard/agent-sdk`) — TypeScript library for constructing and signing `C-...` `SorobanAuthorizationEntry` payloads for `x402` v2 & `MPP`, pre-flight diagnostics, and on-chain settlement.
+- `packages/mcp-server` (`@orbit-guard/mcp-server`) — Stdio JSON-RPC 2.0 **Model Context Protocol (MCP)** server exposing `orbit_get_budget_status`, `orbit_preflight_payment`, and `orbit_fetch_paid_resource` to Claude, Cursor, and Antigravity agents.
 - `apps/web` (`@orbit-guard/web`) — Next.js interactive Mission Control Dashboard & live HTTP `402` Agent Playground connected directly to Stellar Testnet.
 - `scripts/deploy-testnet.sh` — 1-command automated Testnet deployer (provisions identities via Friendbot, deploys WASM, funds `C-...` treasury, configures policy, writes `.env.testnet`).
 - `scripts/demo-cli.ts` — Headless end-to-end Testnet CLI runner verifying allowlisted `x402` settlement, bounded `MPP` discovery settlement, and on-chain rogue `402` rejection.
@@ -75,11 +76,12 @@ cargo test
 stellar contract build
 ```
 
-### 2. Deploy a Fresh Instance to Stellar Testnet & Run Headless `x402`/`MPP` Demo
+### 2. Deploy a Fresh Instance to Stellar Testnet & Run Headless `x402`/`MPP` + MCP Demos
 ```bash
 npm install
 ./scripts/deploy-testnet.sh
 npm run demo:testnet
+npm run test:mcp
 ```
 
 ### 3. Launch the Interactive Web Dashboard & Live HTTP 402 Playground
