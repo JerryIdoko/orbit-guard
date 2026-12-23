@@ -13,6 +13,7 @@
     "apps/*"
   ],
   "scripts": {
+    "prepare": "npm --workspace @orbit-guard/agent-sdk run build && npm --workspace @orbit-guard/mcp-server run build",
     "build:contracts": "stellar contract build",
     "test:contracts": "cargo test",
     "deploy:testnet": "./scripts/deploy-testnet.sh",
