@@ -389,10 +389,14 @@ export default function OrbitGuardDashboard() {
       <header className="surface-nav backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            {/* Solid brand container paired with --color-on-brand-main */}
-            <div className="h-11 w-11 rounded-xl bg-brand-main text-on-brand-main flex items-center justify-center shrink-0">
-              <Shield className="w-6 h-6" />
-            </div>
+            {/* OrbitGuard brand mark */}
+            <img
+              src="/branding/orbitguard-mark.svg"
+              alt=""
+              width={44}
+              height={44}
+              className="h-11 w-11 shrink-0"
+            />
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight text-on-surface-dark">

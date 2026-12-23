@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  icons: { icon: "/branding/orbitguard-mark.svg" },
   title: "OrbitGuard — Soroban Smart Account Firewall for x402 & MPP AI Agents",
   description:
     "Cryptographic on-chain spend limits, merchant allowlists, and bounded discovery for autonomous AI agents paying x402 and MPP endpoints on Stellar.",
