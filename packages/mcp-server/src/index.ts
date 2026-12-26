@@ -8,6 +8,15 @@ import {
   formatStroops,
   readOrbitAccountSnapshot,
 } from "@orbit-guard/agent-sdk";
+import {
+  DEFAULT_MAX_INPUT_TOKENS,
+  DEFAULT_MAX_OUTPUT_TOKENS,
+  checkInputTokenLimit,
+  delimitUntrustedExternalData,
+  executeWithFallbackAndRetry,
+  redactSecrets,
+  validateExternalPaidUrl,
+} from "./guardrails.js";
 
 function loadFallbackEnv() {
   const candidates = [
@@ -40,13 +49,15 @@ function getEnvConfig() {
     process.env.SOROBAN_RPC_URL ??
     process.env.NEXT_PUBLIC_SOROBAN_RPC_URL ??
     "https://soroban-testnet.stellar.org";
+  const fallbackRpcUrl =
+    process.env.SOROBAN_FALLBACK_RPC_URL ?? "https://rpc-testnet.stellar.org";
 
   if (!orbitAccountId || !agentSecret) {
     throw new Error(
       "Missing ORBIT_ACCOUNT_ID (or NEXT_PUBLIC_ORBIT_ACCOUNT_ID) and ORBIT_AGENT_SECRET_KEY environment variables."
     );
   }
-  return { orbitAccountId, tokenSac, agentSecret, rpcUrl };
+  return { orbitAccountId, tokenSac, agentSecret, rpcUrl, fallbackRpcUrl };
 }
 
 const TOOLS = [
@@ -131,15 +142,28 @@ async function handleToolCall(name: string, args: Record<string, unknown>) {
   });
 
   if (name === "orbit_get_budget_status") {
-    const snap = await readOrbitAccountSnapshot({
-      orbitAccountId: cfg.orbitAccountId,
-      tokenId: cfg.tokenSac,
-      agentPublicKeyHex: client.agentPublicKeyHex,
-      rpcUrl: cfg.rpcUrl,
+    const { value: snap, usedFallback } = await executeWithFallbackAndRetry({
+      primary: () =>
+        readOrbitAccountSnapshot({
+          orbitAccountId: cfg.orbitAccountId,
+          tokenId: cfg.tokenSac,
+          agentPublicKeyHex: client.agentPublicKeyHex,
+          rpcUrl: cfg.rpcUrl,
+        }),
+      fallback: () =>
+        readOrbitAccountSnapshot({
+          orbitAccountId: cfg.orbitAccountId,
+          tokenId: cfg.tokenSac,
+          agentPublicKeyHex: client.agentPublicKeyHex,
+          rpcUrl: cfg.fallbackRpcUrl,
+        }),
+      timeoutMs: 12_000,
+      maxRetries: 2,
     });
     return {
       smartAccount: snap.accountId,
       settlementTokenSac: snap.tokenId,
+      rpcFailoverUsed: usedFallback,
       paused: snap.config.paused,
       treasuryBalance: `${formatStroops(snap.treasuryBalanceStroops)} XLM`,
       policy: snap.agentPolicy
@@ -192,19 +216,33 @@ async function handleToolCall(name: string, args: Record<string, unknown>) {
     const method = String(args.method ?? "GET");
     const bodyJson = args.bodyJson ? String(args.bodyJson) : undefined;
 
-    const result = await client.fetchWithPayment(url, {
-      method,
-      headers: bodyJson ? { "Content-Type": "application/json" } : undefined,
-      body: bodyJson,
+    const urlCheck = validateExternalPaidUrl(url, { allowLocalhostForDev: true });
+    if (!urlCheck.valid) {
+      throw new Error(`Rejected URL: ${urlCheck.reason}`);
+    }
+
+    const inputCheck = checkInputTokenLimit(
+      `${url}\n${bodyJson ?? ""}`,
+      DEFAULT_MAX_INPUT_TOKENS
+    );
+    if (!inputCheck.ok) {
+      throw new Error(inputCheck.message);
+    }
+
+    const { value: result, attempts } = await executeWithFallbackAndRetry({
+      primary: (signal) =>
+        client.fetchWithPayment(url, {
+          method,
+          headers: bodyJson ? { "Content-Type": "application/json" } : undefined,
+          body: bodyJson,
+          signal,
+        }),
+      timeoutMs: 25_000,
+      maxRetries: 1,
     });
 
     const text = await result.response.text();
-    let parsedBody: unknown = text;
-    try {
-      parsedBody = JSON.parse(text);
-    } catch {
-      // keep raw text
-    }
+    const sandboxed = delimitUntrustedExternalData(text, DEFAULT_MAX_OUTPUT_TOKENS);
 
     return {
       httpStatus: result.response.status,
@@ -212,7 +250,14 @@ async function handleToolCall(name: string, args: Record<string, unknown>) {
       txHash: result.settlement?.txHash,
       explorerUrl: result.settlement?.explorerUrl,
       firewallError: result.settlement?.firewallError,
-      data: parsedBody,
+      attempts,
+      contextGuard: {
+        estimatedTokens: sandboxed.estimatedTokens,
+        originalTokens: sandboxed.originalTokens,
+        truncated: sandboxed.truncated,
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
+      },
+      untrustedPayload: sandboxed.delimited,
     };
   }
 
@@ -284,7 +329,9 @@ async function handleRequest(req: JsonRpcRequest) {
           content: [
             {
               type: "text",
-              text: err instanceof Error ? err.message : "Tool execution error",
+              text: redactSecrets(
+                err instanceof Error ? err.message : "Tool execution error"
+              ),
             },
           ],
         },

@@ -1,0 +1,48 @@
+name: OrbitGuard CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  soroban-contracts:
+    name: Rust Smart Contracts (Clippy & Unit/Adversarial Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Run Clippy strict lints
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Run unit & adversarial __check_auth tests
+        run: cargo test --verbose
+      - name: Build release WASM target
+        run: cargo build --target wasm32v1-none --release
+
+  typescript-qa-and-web:
+    name: TypeScript SDK, Security, Unit/Regression & Next.js Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install workspace dependencies
+        run: npm ci
+      - name: Audit npm dependencies (high/critical)
+        run: npm audit --audit-level=high
+      - name: Build SDK, MCP server, and production Next.js bundle
+        run: npm run build
+      - name: Typecheck all workspaces
+        run: npm run typecheck
+      - name: Run unit, security, smoke, and regression test suite
+        run: npm test

@@ -150,25 +150,23 @@ export class OrbitGuardAgentClient {
     entry: xdr.SorobanAuthorizationEntry,
     validUntilLedgerSeq: number
   ): xdr.SorobanAuthorizationEntry {
-    const cloned = xdr.SorobanAuthorizationEntry.fromXDR(entry.toXDR());
-    const creds = cloned.credentials();
-    if (creds.switch().value !== xdr.SorobanCredentialsType.sorobanCredentialsAddress().value) {
+    const creds = entry.credentials;
+    if (creds.type !== "sorobanCredentialsAddress") {
       throw new Error("Expected sorobanCredentialsAddress on SorobanAuthorizationEntry");
     }
 
-    const addrCreds = creds.address();
-    addrCreds.signatureExpirationLedger(validUntilLedgerSeq);
+    const addrCreds = creds.address;
 
     const preimage = xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(
       new xdr.HashIdPreimageSorobanAuthorization({
         networkId: hash(Buffer.from(this.networkPassphrase)),
-        nonce: addrCreds.nonce(),
+        nonce: addrCreds.nonce,
         signatureExpirationLedger: validUntilLedgerSeq,
-        invocation: cloned.rootInvocation(),
+        invocation: entry.rootInvocation,
       })
     );
 
-    const payloadDigest = hash(preimage.toXDR());
+    const payloadDigest = hash(Buffer.from(preimage.toXdr()));
     const rawSig = this.agentKeypair.sign(payloadDigest);
 
     // Matches `Vec<AccountEd25519Signature>` (`{ public_key: BytesN<32>, signature: BytesN<64> }`)
@@ -186,8 +184,17 @@ export class OrbitGuardAgentClient {
       ]),
     ]);
 
-    addrCreds.signature(sigScVal);
-    return cloned;
+    return new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+        new xdr.SorobanAddressCredentials({
+          address: addrCreds.address,
+          nonce: addrCreds.nonce,
+          signatureExpirationLedger: validUntilLedgerSeq,
+          signature: sigScVal,
+        })
+      ),
+      rootInvocation: entry.rootInvocation,
+    });
   }
 
   /**
@@ -220,7 +227,7 @@ export class OrbitGuardAgentClient {
 
     const nonceBuf = crypto.randomBytes(8);
     nonceBuf[0] &= 0x7f; // keep positive signed int64
-    const nonce = xdr.Int64.fromString(nonceBuf.readBigInt64BE(0).toString());
+    const nonce = nonceBuf.readBigInt64BE(0);
 
     const rootInvocation = new xdr.SorobanAuthorizedInvocation({
       function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
@@ -412,7 +419,10 @@ export async function settleOrbitPayment(opts: {
     nativeToScVal(BigInt(opts.requirement.maxAmountRequired), { type: "i128" })
   );
 
-  const invokeOpXdr = rawOp.body().invokeHostFunctionOp();
+  if (rawOp.body.type !== "invokeHostFunction") {
+    throw new Error("Expected invokeHostFunction operation body");
+  }
+  const invokeOpXdr = rawOp.body.invokeHostFunctionOp;
 
   const tx = new TransactionBuilder(sourceAccount, {
     fee: "100000",
@@ -420,7 +430,7 @@ export async function settleOrbitPayment(opts: {
   })
     .addOperation(
       Operation.invokeHostFunction({
-        func: invokeOpXdr.hostFunction(),
+        func: invokeOpXdr.hostFunction,
         auth: [authEntry],
       })
     )

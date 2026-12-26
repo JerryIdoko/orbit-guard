@@ -19,12 +19,28 @@
     "deploy:testnet": "./scripts/deploy-testnet.sh",
     "demo:testnet": "npx tsx scripts/demo-cli.ts",
     "test:mcp": "npx tsx scripts/test-mcp.ts",
+    "test:unit": "npx tsx --tsconfig apps/web/tsconfig.json scripts/test-unit.ts",
+    "test:security": "npx tsx --tsconfig apps/web/tsconfig.json scripts/test-security.ts",
+    "test:regression": "npx tsx --tsconfig apps/web/tsconfig.json scripts/test-regression.ts",
+    "test:qa": "npx tsx --tsconfig apps/web/tsconfig.json scripts/test-browser-qa.ts",
+    "evals": "npx tsx --tsconfig apps/web/tsconfig.json evals/run-evals.ts",
+    "test:injection": "npx tsx --tsconfig apps/web/tsconfig.json evals/prompt-injection.ts",
+    "ops:restore-drill": "npx tsx --tsconfig apps/web/tsconfig.json scripts/state-backup-restore-drill.ts",
+    "test": "npm run test:unit && npm run test:security && npm run test:regression && npm run evals && npm run test:injection && npm run ops:restore-drill",
+    "typecheck": "tsc -p packages/agent-sdk/tsconfig.json --noEmit && tsc -p packages/mcp-server/tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
     "dev": "npm --workspace @orbit-guard/web run dev",
     "build": "npm --workspace @orbit-guard/agent-sdk run build && npm --workspace @orbit-guard/mcp-server run build && npm --workspace @orbit-guard/web run build"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "axe-core": "^4.10.2",
+    "playwright-core": "^1.50.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
+  },
+  "overrides": {
+    "axios": "^1.23.0",
+    "postcss": "^8.5.23",
+    "semver": "^7.8.6"
   }
 }

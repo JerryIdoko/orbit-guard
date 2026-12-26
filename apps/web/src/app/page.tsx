@@ -155,10 +155,11 @@ export default function OrbitGuardDashboard() {
   const [freighterAddr, setFreighterAddr] = useState<string | null>(null);
   const [copiedMcp, setCopiedMcp] = useState<boolean>(false);
 
-  const fetchState = useCallback(async (syncForm = false) => {
+  const fetchState = useCallback(async (syncForm = false, forceFresh = false) => {
     try {
       setLoadingState(true);
-      const res = await fetch("/api/state", { cache: "no-store" });
+      const url = forceFresh ? "/api/state?fresh=1" : "/api/state";
+      const res = await fetch(url, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) {
         throw new Error(json.error ?? "Failed to read Soroban Testnet state");
@@ -203,7 +204,7 @@ export default function OrbitGuardDashboard() {
     } catch {
       setPolicyBanner({
         type: "err",
-        text: "Freighter browser extension not detected — Judge Sandbox mode remains active for 1-click Testnet actions.",
+        text: "Freighter browser extension not detected. Judge Sandbox mode remains active for 1-click Testnet actions.",
       });
     }
   };
@@ -213,7 +214,10 @@ export default function OrbitGuardDashboard() {
     try {
       const res = await fetch("/api/agent-run", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Orbit-Client": "orbit-dashboard",
+        },
         body: JSON.stringify({ slug }),
       });
       const data = await res.json();
@@ -246,7 +250,10 @@ export default function OrbitGuardDashboard() {
     try {
       const res = await fetch("/api/policy", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Orbit-Client": "orbit-dashboard",
+        },
         body: JSON.stringify({ action: "set_paused", paused: nextPaused }),
       });
       const data = await res.json();
@@ -277,7 +284,10 @@ export default function OrbitGuardDashboard() {
     try {
       const res = await fetch("/api/policy", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Orbit-Client": "orbit-dashboard",
+        },
         body: JSON.stringify({
           action: "update_policy",
           name: snapshot.agentPolicy.name,
@@ -314,7 +324,10 @@ export default function OrbitGuardDashboard() {
     try {
       const res = await fetch("/api/policy", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Orbit-Client": "orbit-dashboard",
+        },
         body: JSON.stringify({
           action: "set_merchant",
           merchant: unlistedMerchant,
@@ -433,7 +446,7 @@ export default function OrbitGuardDashboard() {
             )}
 
             <button
-              onClick={() => fetchState(false)}
+              onClick={() => fetchState(false, true)}
               disabled={loadingState}
               className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-xl btn-structural disabled:opacity-50"
               title="Refresh live Soroban RPC state"
@@ -509,10 +522,24 @@ export default function OrbitGuardDashboard() {
               </span>
             </div>
             <div className="text-2xl font-bold text-on-surface-dark">
-              {snapshot ? `${formatXlm(snapshot.treasuryBalanceStroops)} XLM` : "—"}
+              {snapshot ? (
+                `${formatXlm(snapshot.treasuryBalanceStroops)} XLM`
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-7 w-36 rounded-lg surface-nested animate-pulse"
+                />
+              )}
             </div>
             <div className="mt-2 text-sm text-muted font-mono truncate">
-              {snapshot ? snapshot.accountId : "Loading C-Address..."}
+              {snapshot ? (
+                snapshot.accountId
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-4 w-48 rounded-lg surface-nested animate-pulse"
+                />
+              )}
             </div>
           </BentoSpotlight>
 
@@ -520,17 +547,29 @@ export default function OrbitGuardDashboard() {
             <div className="flex items-center justify-between text-sm text-muted mb-2">
               <span>24h Rolling Spend</span>
               <span className="text-brand-light font-medium">
-                {snapshot ? `${snapshot.agentSpend.txCount} txs` : "—"}
+                {snapshot ? (
+                  `${snapshot.agentSpend.txCount} txs`
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-4 w-12 rounded-lg surface-nested animate-pulse"
+                  />
+                )}
               </span>
             </div>
             <div className="text-xl font-bold text-on-surface-dark">
-              {snapshot
-                ? `${formatXlm(snapshot.agentSpend.spentInWindow)} / ${
-                    snapshot.agentPolicy
-                      ? formatXlm(snapshot.agentPolicy.dailyLimit)
-                      : "0"
-                  } XLM`
-                : "—"}
+              {snapshot ? (
+                `${formatXlm(snapshot.agentSpend.spentInWindow)} / ${
+                  snapshot.agentPolicy
+                    ? formatXlm(snapshot.agentPolicy.dailyLimit)
+                    : "0"
+                } XLM`
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-7 w-40 rounded-lg surface-nested animate-pulse"
+                />
+              )}
             </div>
             <div className="mt-3 w-full h-2.5 rounded-lg bg-surface-dark overflow-hidden border divider-structural">
               <div
@@ -557,7 +596,14 @@ export default function OrbitGuardDashboard() {
               {snapshot?.agentPolicy?.name ?? "alpha-research-agent"}
             </div>
             <div className="mt-2 text-sm text-muted font-mono truncate">
-              Ed25519: {agentHex ? shortAddr(agentHex, 7) : "—"}
+              {agentHex ? (
+                `Ed25519: ${shortAddr(agentHex, 7)}`
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-4 w-40 rounded-lg surface-nested animate-pulse"
+                />
+              )}
             </div>
           </BentoSpotlight>
 
@@ -621,6 +667,15 @@ export default function OrbitGuardDashboard() {
 
               {/* Nested Scenario Cards: outer 16px (rounded-2xl) - 8px (p-2) = inner controls 8px (rounded-lg) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {loadingState && endpoints.length === 0
+                  ? [0, 1, 2, 3].map((idx) => (
+                      <div
+                        key={idx}
+                        aria-hidden="true"
+                        className="h-44 rounded-2xl surface-nested animate-pulse"
+                      />
+                    ))
+                  : null}
                 {endpoints.map((ep, idx) => {
                   const isRunning = runningSlug === ep.slug;
                   const isUnlistedAllowed =
@@ -746,8 +801,8 @@ export default function OrbitGuardDashboard() {
                       <div>
                         <div className="font-bold text-base text-on-surface-dark">
                           {activeTrace.settlement?.settled
-                            ? `HTTP 200 OK — Settled on Stellar Testnet (${activeTrace.latencyMs}ms)`
-                            : `HTTP 402 Blocked — Rejected by Soroban __check_auth (${activeTrace.settlement?.firewallError?.name})`}
+                            ? `HTTP 200 OK: Settled on Stellar Testnet (${activeTrace.latencyMs}ms)`
+                            : `HTTP 402 Blocked: Rejected by Soroban __check_auth (${activeTrace.settlement?.firewallError?.name})`}
                         </div>
                         <p className="text-muted mt-1">
                           {activeTrace.settlement?.settled
@@ -816,7 +871,11 @@ export default function OrbitGuardDashboard() {
                       <div className="text-sm font-bold text-brand-light mb-2">
                         2. Response Payload / Firewall Diagnostic
                       </div>
-                      <pre className="font-mono text-sm text-on-surface-dark whitespace-pre-wrap break-all max-h-36 overflow-y-auto">
+                      <pre
+                        tabIndex={0}
+                        aria-label="HTTP 402 JSON response payload"
+                        className="font-mono text-sm text-on-surface-dark whitespace-pre-wrap break-all max-h-36 overflow-y-auto"
+                      >
                         {JSON.stringify(activeTrace.responseBody, null, 2)}
                       </pre>
                     </div>
@@ -847,10 +906,14 @@ export default function OrbitGuardDashboard() {
               <form onSubmit={savePolicyOnChain} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-on-surface-dark mb-1.5">
+                    <label
+                      htmlFor="max-per-tx-input"
+                      className="block text-sm font-medium text-on-surface-dark mb-1.5"
+                    >
                       Max Per-Tx Cap (XLM)
                     </label>
                     <input
+                      id="max-per-tx-input"
                       type="number"
                       step="0.01"
                       min="0.01"
@@ -860,10 +923,14 @@ export default function OrbitGuardDashboard() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-on-surface-dark mb-1.5">
+                    <label
+                      htmlFor="daily-limit-input"
+                      className="block text-sm font-medium text-on-surface-dark mb-1.5"
+                    >
                       24h Rolling Limit (XLM)
                     </label>
                     <input
+                      id="daily-limit-input"
                       type="number"
                       step="0.1"
                       min="0.01"
@@ -875,11 +942,15 @@ export default function OrbitGuardDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-on-surface-dark mb-1.5">
+                  <label
+                    htmlFor="discovery-max-input"
+                    className="block text-sm font-medium text-on-surface-dark mb-1.5"
+                  >
                     Bounded Open-Web Discovery Cap (XLM){" "}
                     <span className="text-muted">(0 = strict allowlist)</span>
                   </label>
                   <input
+                    id="discovery-max-input"
                     type="number"
                     step="0.01"
                     min="0"
@@ -941,19 +1012,30 @@ export default function OrbitGuardDashboard() {
               </div>
 
               <div className="space-y-2.5">
-                {snapshot?.allowedMerchants.map((m) => (
+                {!snapshot ? (
                   <div
-                    key={m}
-                    className="rounded-2xl p-2 surface-nested flex items-center justify-between text-sm"
-                  >
-                    <code className="px-2 font-mono text-on-surface-dark">
-                      {shortAddr(m, 8)}
-                    </code>
-                    <span className="px-2.5 py-1 rounded-lg font-semibold badge-solid-brand">
-                      ALLOWLISTED
-                    </span>
+                    aria-hidden="true"
+                    className="h-12 rounded-2xl surface-nested animate-pulse"
+                  />
+                ) : snapshot.allowedMerchants.length === 0 ? (
+                  <div className="rounded-2xl p-4 surface-nested text-sm text-muted">
+                    No merchants are currently allowlisted. Delegated agents can only pay within the bounded discovery cap until an approved merchant is added.
                   </div>
-                ))}
+                ) : (
+                  snapshot.allowedMerchants.map((m) => (
+                    <div
+                      key={m}
+                      className="rounded-2xl p-2 surface-nested flex items-center justify-between text-sm"
+                    >
+                      <code className="px-2 font-mono text-on-surface-dark">
+                        {shortAddr(m, 8)}
+                      </code>
+                      <span className="px-2.5 py-1 rounded-lg font-semibold badge-solid-brand">
+                        ALLOWLISTED
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
 
               {unlistedMerchant && (
@@ -1001,7 +1083,11 @@ export default function OrbitGuardDashboard() {
                 Add <code className="text-brand-light">@orbit-guard/mcp-server</code>{" "}
                 to Claude, Cursor, or Antigravity:
               </p>
-              <pre className="rounded-2xl p-4 surface-nested font-mono text-sm text-brand-light overflow-x-auto">
+              <pre
+                tabIndex={0}
+                aria-label="MCP server JSON configuration"
+                className="rounded-2xl p-4 surface-nested font-mono text-sm text-brand-light overflow-x-auto"
+              >
                 {mcpSnippet}
               </pre>
             </div>

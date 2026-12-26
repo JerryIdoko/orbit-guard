@@ -1,12 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
+import { metric } from "@vercel/functions";
 import { OrbitGuardAgentClient } from "@orbit-guard/agent-sdk";
 import { getPaidEndpoints, getServerConfig } from "@/lib/orbit-server";
+import { verifyMutationAuth } from "@/lib/security";
+import { captureException, getOrCreateRequestId, logger } from "@/lib/logger";
+import { invalidateOrbitStateCache } from "@/lib/state-cache";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const requestId = getOrCreateRequestId(req.headers);
+  const authDenied = verifyMutationAuth(req);
+  if (authDenied) {
+    metric("orbit.agent_run.invoked", 1, { outcome: "unauthorized" });
+    logger.warn("Blocked unauthorized POST /api/agent-run request", { requestId });
+    return authDenied;
+  }
+
+  const startedAt = performance.now();
+  let slug = "";
   try {
-    const { slug } = (await req.json()) as { slug: string };
+    const parsed = (await req.json()) as { slug?: unknown };
+    slug = typeof parsed.slug === "string" ? parsed.slug : "";
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON request body" }, { status: 400 });
+  }
+
+  try {
     const endpoints = getPaidEndpoints();
     const spec = endpoints[slug];
     if (!spec) {
@@ -21,37 +41,52 @@ export async function POST(req: NextRequest) {
       networkPassphrase: cfg.networkPassphrase,
     });
 
-    // 1. Run non-mutating Soroban pre-flight diagnostic first for telemetry display
     const preflight = await agent.preflightCheck(spec.requirement);
-
-    // 2. Execute real HTTP 402 request -> receive 402 challenge -> sign SorobanAuthorizationEntry -> settle on Testnet!
-    // Even if preflight warns of a policy block, we still execute the full 402 handshake here so judges
-    // can verify that Soroban's on-chain `__check_auth` rejects a signed rogue auth entry even if an agent runtime is hijacked!
     const origin = req.nextUrl.origin;
-    const targetUrl = `${origin}/api/paid/${slug}`;
+    const targetUrl = `${origin}/api/paid/${encodeURIComponent(slug)}`;
 
-    const startedAt = Date.now();
+    const wallStart = Date.now();
     const { response, challenge, signedPayload, settlement } =
       await agent.fetchWithPayment(targetUrl, { cache: "no-store" });
-    const latencyMs = Date.now() - startedAt;
+    const latencyMs = Date.now() - wallStart;
 
     const responseBody = await response.json();
-
-    return NextResponse.json({
-      slug,
-      title: spec.title,
-      httpStatus: response.status,
-      latencyMs,
-      preflight,
-      challenge,
-      signedPayload,
-      settlement,
-      responseBody,
+    if (settlement?.settled) {
+      invalidateOrbitStateCache();
+    }
+    metric("orbit.agent_run.invoked", 1, {
+      outcome: settlement?.settled ? "settled" : "blocked",
+      protocol: spec.requirement.protocol,
     });
+    logger.info("Completed agent HTTP 402 scenario execution", {
+      requestId,
+      slug,
+      settled: Boolean(settlement?.settled),
+      latencyMs,
+    });
+
+    return NextResponse.json(
+      {
+        slug,
+        title: spec.title,
+        httpStatus: response.status,
+        latencyMs,
+        preflight,
+        challenge,
+        signedPayload,
+        settlement,
+        responseBody,
+      },
+      { headers: { "Cache-Control": "private, no-store", "X-Request-Id": requestId } }
+    );
   } catch (err) {
+    metric("orbit.agent_run.invoked", 1, { outcome: "error" });
+    await captureException(err, { requestId, route: "POST /api/agent-run", source: "api" });
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Agent execution failed" },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": "private, no-store", "X-Request-Id": requestId } }
     );
+  } finally {
+    metric("orbit.agent_run.duration_ms", performance.now() - startedAt);
   }
 }
