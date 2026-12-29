@@ -11,13 +11,15 @@ export function estimateTokens(text: string): number {
 }
 
 /**
- * Redacts Stellar Ed25519 secret seeds (`S...`, 56 base32 chars) and Bearer tokens
- * so secrets can never leak into LLM tool outputs or error messages.
+ * Redacts Stellar Ed25519 secret seeds (`S...`, 56 base32 chars), Bearer tokens,
+ * and API keys (`EXA_API_KEY` / `x-api-key`) so secrets never leak into LLM tool outputs.
  */
 export function redactSecrets(input: string): string {
   return input
     .replace(/\bS[A-Z2-7]{55}\b/g, "[REDACTED_STELLAR_SECRET]")
-    .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED_TOKEN]");
+    .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED_TOKEN]")
+    .replace(/\b(EXA_API_KEY\s*=\s*)([^\s"'`,;]+)/gi, "$1[REDACTED_API_KEY]")
+    .replace(/\b(x-api-key\s*:\s*)([^\s"'`,;]+)/gi, "$1[REDACTED_API_KEY]");
 }
 
 /**

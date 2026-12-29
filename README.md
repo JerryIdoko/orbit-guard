@@ -38,29 +38,62 @@ Autonomous AI agents paying HTTP `402 Payment Required` endpoints via **`x402`**
 ```
 Human Owner (Freighter / CLI) ──► OrbitAccount (C-...) ◄── Spend Policy & Allowlists
                                        ▲
-                                       │ 6. Soroban host invokes __check_auth()
+                                       │ 7. Soroban host invokes __check_auth()
                                        │
-AI Agent (Scoped Ed25519 Key)          │
-  │ 1. GET /api/paid/market-intel      │
+Exa Search & Contents API ◄────┐       │
+(Default Web Discovery &       │ 1. Discover x402/MPP APIs & screen merchant risk
+ Merchant Reputation)          │       │
+                               ▼       │
+AI Agent / MCP Server (Scoped Key)     │
+  │ 2. GET /api/paid/market-intel      │
   ▼                                    │
 x402 / MPP Paid API Server             │
-  │ 2. HTTP 402 + PAYMENT-REQUIRED     │
+  │ 3. HTTP 402 + PAYMENT-REQUIRED     │
   ▼                                    │
 OrbitGuardAgentClient                  │
-  │ 3. Sign SorobanAuthorizationEntry  │
-  │ 4. Retry + PAYMENT-SIGNATURE       │
+  │ 4. Sign SorobanAuthorizationEntry  │
+  │ 5. Retry + PAYMENT-SIGNATURE       │
   ▼                                    │
-Facilitator / MPP Settlement ──────────┴─► 5. SEP-41 SAC transfer(C-..., Merchant, Amt)
+Facilitator / MPP Settlement ──────────┴─► 6. SEP-41 SAC transfer(C-..., Merchant, Amt)
 ```
 
 ### Repository Structure
 
 - `contracts/orbit_account` — Rust Soroban Smart Account (`CustomAccountInterface` `__check_auth`), rolling ledger window spend tracker, pre-flight verifier (`check_spend_preflight`), and 5 unit/adversarial test suites.
 - `packages/agent-sdk` (`@orbit-guard/agent-sdk`) — TypeScript library for constructing and signing `C-...` `SorobanAuthorizationEntry` payloads for `x402` v2 & `MPP`, pre-flight diagnostics, and on-chain settlement.
-- `packages/mcp-server` (`@orbit-guard/mcp-server`) — Stdio JSON-RPC 2.0 **Model Context Protocol (MCP)** server exposing `orbit_get_budget_status`, `orbit_preflight_payment`, and `orbit_fetch_paid_resource` to Claude, Cursor, and Antigravity agents.
+- `packages/mcp-server` (`@orbit-guard/mcp-server`) — Stdio JSON-RPC 2.0 **Model Context Protocol (MCP)** server exposing `orbit_discover_paid_apis` & `orbit_verify_merchant_domain` (**Exa** default open-web search & merchant reputation), `orbit_get_budget_status`, `orbit_preflight_payment`, and `orbit_fetch_paid_resource` to Claude, Cursor, and Antigravity agents.
 - `apps/web` (`@orbit-guard/web`) — Next.js interactive Mission Control Dashboard & live HTTP `402` Agent Playground connected directly to Stellar Testnet.
+- `evals/` — Automated LLM/MCP resilience and red-team prompt-injection suite testing token-budget truncation, SSRF blocking, secret/API-key redaction, and Exa discovery sandboxing.
 - `scripts/deploy-testnet.sh` — 1-command automated Testnet deployer (provisions identities via Friendbot, deploys WASM, funds `C-...` treasury, configures policy, writes `.env.testnet`).
 - `scripts/demo-cli.ts` — Headless end-to-end Testnet CLI runner verifying allowlisted `x402` settlement, bounded `MPP` discovery settlement, and on-chain rogue `402` rejection.
+
+---
+
+## Open-Web Discovery & Merchant Verification (Powered by Exa)
+
+OrbitGuard uses **[Exa](https://exa.ai)** as its default web search and content extraction provider inside `@orbit-guard/mcp-server` to pair **off-chain open-web intelligence** with **on-chain Soroban `allow_discovery_max` spend caps**:
+
+1. **`orbit_discover_paid_apis` (Exa Search API):** Lets autonomous agents discover `x402` and `MPP` machine-payable APIs and developer documentation across the open web with token-capped excerpts (`DEFAULT_SNIPPET_TOKEN_CAP = 600`), SSRF URL filtering, and `<untrusted_external_api_data>` XML prompt-injection sandboxing.
+2. **`orbit_verify_merchant_domain` (Exa Contents & Search APIs):** Screens unknown merchant domains for TLS hygiene, documentation footprint, and external phishing/wallet-drainer warnings *before* the agent authorizes a Bounded Open-Web Discovery (`allow_discovery_max`) payment on Stellar.
+
+### MCP Configuration (Claude Desktop / Cursor / Antigravity)
+
+```json
+{
+  "mcpServers": {
+    "orbit-guard": {
+      "command": "node",
+      "args": ["./packages/mcp-server/dist/index.js"],
+      "env": {
+        "ORBIT_ACCOUNT_ID": "CANFUXLJ74UQ5KHDEWMA6G7AWP3ORPMY55CJOTAEWEP2YRVFVHZ4NCV4",
+        "ORBIT_TOKEN_SAC": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "ORBIT_AGENT_SECRET_KEY": "S...SCOPED_SESSION_KEY_ONLY",
+        "EXA_API_KEY": "YOUR_EXA_API_KEY"
+      }
+    }
+  }
+}
+```
 
 ---
 

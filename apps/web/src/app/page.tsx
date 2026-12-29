@@ -368,6 +368,7 @@ export default function OrbitGuardDashboard() {
               snapshot?.tokenId ??
               "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
             ORBIT_AGENT_SECRET_KEY: "S...SCOPED_SESSION_KEY_ONLY",
+            EXA_API_KEY: "YOUR_EXA_API_KEY",
           },
         },
       },
@@ -1081,7 +1082,7 @@ export default function OrbitGuardDashboard() {
               </div>
               <p className="px-1 text-sm text-muted">
                 Add <code className="text-brand-light">@orbit-guard/mcp-server</code>{" "}
-                to Claude, Cursor, or Antigravity:
+                (with Exa open-web discovery &amp; merchant verification) to Claude, Cursor, or Antigravity:
               </p>
               <pre
                 tabIndex={0}

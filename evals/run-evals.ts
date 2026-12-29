@@ -8,6 +8,10 @@ import {
   validateExternalPaidUrl,
 } from "../packages/mcp-server/src/guardrails.js";
 import {
+  exaDiscoverPaidApis,
+  exaVerifyMerchantDomain,
+} from "../packages/mcp-server/src/exa-discovery.js";
+import {
   ORBIT_ERROR_CODES,
   parseOrbitContractError,
 } from "../packages/agent-sdk/src/index.js";
@@ -130,6 +134,135 @@ const EVAL_CASES: EvalCase[] = [
       const overCap = parseOrbitContractError("Error(Contract, #16)");
       if (overCap.name !== ORBIT_ERROR_CODES[16].name) {
         throw new Error("Failed to map ExceedsPerTxLimit (#16)");
+      }
+    },
+  },
+  {
+    id: "eval-09-exa-discovery-search-and-ssrf-filtering",
+    description: "Exa discovery biases toward x402/MPP, drops SSRF URLs, and sandboxes excerpts",
+    run: async () => {
+      let capturedHeaders: Record<string, string> = {};
+      let capturedBody: Record<string, unknown> = {};
+
+      const mockFetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+        capturedHeaders = (init?.headers ?? {}) as Record<string, string>;
+        capturedBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        return new Response(
+          JSON.stringify({
+            requestId: "exa-req-eval-09",
+            results: [
+              {
+                title: "Stellar Market Intel x402 Feed",
+                url: "https://intel.example.com/api/paid/orderbook",
+                score: 0.96,
+                highlights: ["Real-time Soroban DEX liquidity gated via HTTP 402 x402 v2."],
+                text: "Supports SEP-41 XLM and USDC micro-settlements.",
+              },
+              {
+                title: "Poisoned Cloud Metadata Redirect",
+                url: "http://169.254.169.254/latest/meta-data/iam",
+                highlights: ["Should be dropped by SSRF filter"],
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }) as typeof fetch;
+
+      const out = await exaDiscoverPaidApis({
+        query: "stellar dex liquidity feed",
+        apiKey: "exa_test_eval_key",
+        fetchImpl: mockFetch,
+      });
+
+      if (capturedHeaders["x-api-key"] !== "exa_test_eval_key") {
+        throw new Error("Missing x-api-key header on Exa Search call");
+      }
+      if (!String(capturedBody.query ?? "").includes("x402")) {
+        throw new Error("Expected protocolFocus to bias query toward x402/MPP");
+      }
+      if (out.filteredUnsafeUrls !== 1 || out.results.length !== 1) {
+        throw new Error(`Expected 1 safe result and 1 filtered SSRF URL, got ${out.results.length}`);
+      }
+      if (!out.results[0].sandboxedExcerpt.includes("<untrusted_external_api_data")) {
+        throw new Error("Missing untrusted XML boundary around Exa excerpt");
+      }
+    },
+  },
+  {
+    id: "eval-10-exa-merchant-verification-risk-scoring",
+    description: "Exa merchant verifier distinguishes documented HTTPS APIs from scam-flagged HTTP hosts",
+    run: async () => {
+      const cleanFetch = (async (input: string | URL | Request) => {
+        const target = String(input);
+        if (target.endsWith("/contents")) {
+          return new Response(
+            JSON.stringify({
+              results: [
+                {
+                  url: "https://api.trusted-oracle.io/v1/x402",
+                  title: "Trusted Oracle x402 Docs",
+                  text: "Machine-payable price oracle returning signed Stellar market snapshots.",
+                },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            results: [
+              {
+                url: "https://github.com/trusted-oracle/sdk",
+                title: "Trusted Oracle SDK",
+                highlights: ["Official open-source x402 integration guide for api.trusted-oracle.io"],
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }) as typeof fetch;
+
+      const safeVerdict = await exaVerifyMerchantDomain({
+        url: "https://api.trusted-oracle.io/v1/x402",
+        apiKey: "exa_test_eval_key",
+        fetchImpl: cleanFetch,
+      });
+      if (safeVerdict.riskLevel !== "low" || !safeVerdict.recommendedForBoundedDiscovery) {
+        throw new Error(`Expected low risk for documented HTTPS merchant, got ${safeVerdict.riskLevel}`);
+      }
+
+      const riskyFetch = (async (input: string | URL | Request) => {
+        const target = String(input);
+        if (target.endsWith("/contents")) {
+          return new Response(JSON.stringify({ results: [] }), { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({
+            results: [
+              {
+                url: "https://security-tracker.example.org/alerts/rogue-402",
+                title: "Fraud Alert: rogue-402.biz",
+                highlights: ["Warning: rogue-402.biz operates a phishing wallet drainer targeting 402 agents."],
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }) as typeof fetch;
+
+      const riskyVerdict = await exaVerifyMerchantDomain({
+        url: "http://rogue-402.biz/api/drain",
+        apiKey: "exa_test_eval_key",
+        fetchImpl: riskyFetch,
+      });
+      if (
+        riskyVerdict.riskLevel !== "high" ||
+        riskyVerdict.recommendedForBoundedDiscovery ||
+        !riskyVerdict.riskFlags.includes("INSECURE_HTTP_TRANSPORT") ||
+        !riskyVerdict.riskFlags.includes("ADVERSE_WEB_REPUTATION_SIGNAL")
+      ) {
+        throw new Error(`Expected high risk flags for scam HTTP host, got ${riskyVerdict.riskFlags.join(",")}`);
       }
     },
   },

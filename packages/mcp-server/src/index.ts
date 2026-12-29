@@ -17,6 +17,10 @@ import {
   redactSecrets,
   validateExternalPaidUrl,
 } from "./guardrails.js";
+import {
+  exaDiscoverPaidApis,
+  exaVerifyMerchantDomain,
+} from "./exa-discovery.js";
 
 function loadFallbackEnv() {
   const candidates = [
@@ -120,6 +124,57 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "orbit_discover_paid_apis",
+    description:
+      "Discover x402 and MPP machine-payable APIs, merchant endpoints, and technical documentation on the open web using Exa Search (OrbitGuard's default web search provider), with SSRF filtering and untrusted-content prompt-injection sandboxing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Natural-language search query for an API capability, dataset, or x402/MPP service",
+        },
+        numResults: {
+          type: "number",
+          description: "Number of results to return (1-10, defaults to 5)",
+        },
+        protocolFocus: {
+          type: "string",
+          enum: ["x402-mpp", "general"],
+          description: "Bias discovery query toward HTTP 402 (x402/MPP) APIs or run a general Exa web search (defaults to 'x402-mpp')",
+        },
+        includeDomains: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional domain allowlist to scope Exa search results",
+        },
+        excludeDomains: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional domain blocklist to exclude from Exa search results",
+        },
+      },
+      required: ["query"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "orbit_verify_merchant_domain",
+    description:
+      "Screen an un-allowlisted x402 or MPP merchant URL via Exa Contents & Search for TLS hygiene, documentation footprint, and phishing/drainer signals before spending OrbitGuard's Bounded Open-Web Discovery (allow_discovery_max) budget.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: {
+          type: "string",
+          description: "Target HTTPS merchant endpoint URL to verify before signing a 402 payment",
+        },
+      },
+      required: ["url"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 interface JsonRpcRequest {
@@ -134,6 +189,27 @@ function sendJsonRpc(msg: Record<string, unknown>) {
 }
 
 async function handleToolCall(name: string, args: Record<string, unknown>) {
+  if (name === "orbit_discover_paid_apis") {
+    return exaDiscoverPaidApis({
+      query: String(args.query ?? ""),
+      numResults: typeof args.numResults === "number" ? args.numResults : undefined,
+      protocolFocus:
+        args.protocolFocus === "general" ? "general" : "x402-mpp",
+      includeDomains: Array.isArray(args.includeDomains)
+        ? args.includeDomains.map(String)
+        : undefined,
+      excludeDomains: Array.isArray(args.excludeDomains)
+        ? args.excludeDomains.map(String)
+        : undefined,
+    });
+  }
+
+  if (name === "orbit_verify_merchant_domain") {
+    return exaVerifyMerchantDomain({
+      url: String(args.url ?? ""),
+    });
+  }
+
   const cfg = getEnvConfig();
   const client = new OrbitGuardAgentClient({
     orbitAccountId: cfg.orbitAccountId,

@@ -35,13 +35,16 @@ async function main() {
       capabilities: {},
       clientInfo: { name: "orbit-mcp-smoke-test", version: "0.1.0" },
     });
-    console.log("✓ [1/4] MCP initialize:", JSON.stringify((initRes.result as Record<string, unknown>)?.serverInfo));
+    console.log("✓ [1/5] MCP initialize:", JSON.stringify((initRes.result as Record<string, unknown>)?.serverInfo));
 
     const toolsRes = await rpcCall(2, "tools/list");
     const tools = ((toolsRes.result as { tools: Array<{ name: string }> })?.tools ?? []).map(
       (t) => t.name
     );
-    console.log("✓ [2/4] MCP tools/list:", tools.join(", "));
+    if (!tools.includes("orbit_discover_paid_apis") || !tools.includes("orbit_verify_merchant_domain")) {
+      throw new Error(`Missing Exa discovery tools in MCP tools/list: ${tools.join(", ")}`);
+    }
+    console.log("✓ [2/5] MCP tools/list:", tools.join(", "));
 
     const budgetRes = await rpcCall(3, "tools/call", {
       name: "orbit_get_budget_status",
@@ -52,7 +55,7 @@ async function main() {
     );
     const budgetJson = JSON.parse(budgetText);
     console.log(
-      `✓ [3/4] MCP orbit_get_budget_status: Treasury=${budgetJson.treasuryBalance} | Spent=${budgetJson.rollingWindowSpend?.spent} | Remaining=${budgetJson.rollingWindowSpend?.remaining}`
+      `✓ [3/5] MCP orbit_get_budget_status: Treasury=${budgetJson.treasuryBalance} | Spent=${budgetJson.rollingWindowSpend?.spent} | Remaining=${budgetJson.rollingWindowSpend?.remaining}`
     );
 
     const preflightBlock = await rpcCall(4, "tools/call", {
@@ -66,7 +69,24 @@ async function main() {
       (preflightBlock.result as { content: Array<{ text: string }> })?.content?.[0]?.text ?? "{}"
     );
     console.log(
-      `✓ [4/4] MCP orbit_preflight_payment (50.00 XLM): allowed=${preflightJson.allowed} (${preflightJson.reason?.name} #${preflightJson.reason?.code})`
+      `✓ [4/5] MCP orbit_preflight_payment (50.00 XLM): allowed=${preflightJson.allowed} (${preflightJson.reason?.name} #${preflightJson.reason?.code})`
+    );
+
+    const ssrfGuardRes = await rpcCall(5, "tools/call", {
+      name: "orbit_verify_merchant_domain",
+      arguments: {
+        url: "http://169.254.169.254/latest/meta-data",
+      },
+    });
+    const ssrfResult = ssrfGuardRes.result as {
+      isError?: boolean;
+      content?: Array<{ text: string }>;
+    };
+    if (!ssrfResult?.isError) {
+      throw new Error("Expected orbit_verify_merchant_domain to reject SSRF metadata URL");
+    }
+    console.log(
+      `✓ [5/5] MCP orbit_verify_merchant_domain SSRF guard: ${ssrfResult.content?.[0]?.text}`
     );
   } finally {
     child.kill();
